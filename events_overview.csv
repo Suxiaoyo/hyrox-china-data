@@ -1,0 +1,10 @@
+event_id,city,date,报名人次,报名队伍数量,men,women,doubles_men,doubles_women,doubles_mixed,pro_men,pro_women,pro_doubles_men,pro_doubles_women,relay_men,relay_women,relay_mixed,elite_men,elite_women,corp_relay_men,corp_relay_women,corp_relay_mixed,adaptive_men,adaptive_women
+s7-2024-beijing,Beijing,2024-11-16,1515,882,231,118,56,55,78,134,34,27,15,22,24,88,,,,,,
+s7-2024-hong-kong,Hong Kong,2024-11-22,5764,3415,1009,524,543,453,456,,,,,78,85,136,14,14,32,14,46,,
+s7-2025-shanghai,Shanghai,2025-04-05,2920,1652,418,228,153,137,183,178,40,50,25,46,62,132,,,,,,
+s8-2025-hong-kong,Hong Kong,2025-07-26,7546,4309,1190,521,902,583,283,92,39,38,18,165,166,140,,,,,,1,1
+s8-2025-beijing,Beijing,2025-08-23,4285,2402,609,314,244,228,291,196,78,69,34,68,69,202,,,,,,
+s8-2025-shanghai,Shanghai,2025-11-22,6387,3526,914,426,388,378,441,227,76,107,80,112,141,236,,,,,,
+s8-2025-shenzhen,Shenzhen,2025-12-20,6445,3694,928,461,405,370,539,285,83,131,85,99,96,212,,,,,0,0
+s8-2026-beijing,Beijing,2026-03-21,7660,4443,1266,632,446,483,532,275,93,124,72,107,124,289,,,,,,
+s8-2026-wuhan,Wuhan,2026-04-11,3769,2052,485,240,204,239,274,134,64,67,51,66,83,145,,,,,,

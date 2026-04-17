@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hyrox 中国赛区数据分析 🏋️</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #FFF8F0;
+  --card: #FFFFFF;
+  --accent: #E74C3C;
+  --accent2: #FF6B35;
+  --hyrox-yellow: #E8D44D;
+  --hyrox-dark: #1A1A1A;
+  --text: #2C2C2C;
+  --text2: #666;
+  --text3: #999;
+  --tag-bg: #FFF0E8;
+  --tag-text: #D35400;
+  --border: #F0E6DC;
+  --shadow: 0 2px 12px rgba(0,0,0,0.06);
+  --radius: 14px;
+  --green: #27AE60;
+  --blue: #2980B9;
+  --purple: #8E44AD;
+  --pink: #E91E8F;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, 'Noto Sans SC', 'Helvetica Neue', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* Decorative floating elements */
+.deco { position: fixed; pointer-events: none; opacity: 0.04; font-size: 8rem; z-index: 0; }
+.deco-1 { top: 8%; right: -2rem; transform: rotate(15deg); }
+.deco-2 { bottom: 5%; left: -1.5rem; transform: rotate(-10deg); }
+.deco-3 { top: 45%; left: -3rem; transform: rotate(20deg); font-size: 6rem; }
+.deco-4 { bottom: 35%; right: -1rem; transform: rotate(-15deg); font-size: 7rem; }
+
+/* Header */
+.header {
+  background: linear-gradient(135deg, #FFF8F0 0%, #FFE8D6 50%, #FFF0E8 100%);
+  padding: 2rem 1.5rem 1.5rem;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+}
+.header-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--hyrox-dark); color: var(--hyrox-yellow);
+  padding: 4px 14px; border-radius: 20px;
+  font-size: 11px; font-weight: 800; letter-spacing: 2px;
+  margin-bottom: 8px;
+}
+.header h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: 4px; line-height: 1.3; }
+.header .subtitle { font-size: 0.78rem; color: var(--text2); }
+
+/* Container */
+.container { max-width: 1100px; margin: 0 auto; padding: 0 1rem 3rem; position: relative; z-index: 1; }
+
+/* Tabs */
+.tabs {
+  display: flex; gap: 6px; padding: 1rem 0; overflow-x: auto;
+  -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  margin-bottom: 0.5rem;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  padding: 8px 16px; border-radius: 20px; font-size: 0.82rem; font-weight: 600;
+  border: 1.5px solid var(--border); background: #fff; color: var(--text2);
+  cursor: pointer; white-space: nowrap; transition: all 0.2s; flex-shrink: 0;
+}
+.tab:hover { border-color: var(--accent); color: var(--text); }
+.tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.tab-content { display: none; }
+.tab-content.active { display: block; animation: fadeIn 0.3s; }
+
+/* Sub-tabs (category switcher) */
+.sub-tabs { display: flex; gap: 6px; margin-bottom: 1rem; }
+.sub-tab {
+  padding: 7px 16px; border-radius: 10px; font-size: 0.82rem; font-weight: 600;
+  border: 1.5px solid var(--border); background: #fff; color: var(--text2);
+  cursor: pointer; transition: all 0.2s;
+}
+.sub-tab:hover { border-color: var(--accent2); color: var(--text); }
+.sub-tab.active { background: var(--accent2); color: #fff; border-color: var(--accent2); }
+
+/* Age group sub-tabs (smaller) */
+.sub-tabs-sm { margin-top: 6px; }
+.sub-tab-ag {
+  padding: 5px 12px; border-radius: 8px; font-size: 0.75rem; font-weight: 600;
+  border: 1.5px solid var(--border); background: #fff; color: var(--text2);
+  cursor: pointer; transition: all 0.2s; display: inline-block;
+}
+.sub-tab-ag:hover { border-color: var(--blue); color: var(--text); }
+.sub-tab-ag.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+/* Simulator */
+.sim-input-row { display: flex; gap: 24px; flex-wrap: wrap; margin-bottom: 1rem; }
+.sim-field label { display: block; font-size: 0.78rem; font-weight: 700; color: var(--text2); margin-bottom: 6px; }
+.time-input { display: flex; align-items: center; gap: 4px; font-size: 1rem; font-weight: 700; }
+.time-input input {
+  padding: 8px; border-radius: 10px; border: 1.5px solid var(--border); background: #fff;
+  font-size: 1rem; font-weight: 700; text-align: center; color: var(--text); outline: none;
+}
+.time-input input:focus { border-color: var(--accent); }
+.sim-btn {
+  padding: 10px 28px; border-radius: 12px; border: none;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #fff; font-size: 0.9rem; font-weight: 700; cursor: pointer;
+  transition: all 0.2s; box-shadow: 0 3px 12px rgba(231,76,60,0.25);
+}
+.sim-btn:hover { transform: translateY(-1px); box-shadow: 0 5px 16px rgba(231,76,60,0.35); }
+.sim-btn:active { transform: scale(0.97); }
+
+/* Sim result cards */
+.sim-result-card {
+  background: #fff; border: 1.5px solid var(--border); border-radius: var(--radius);
+  padding: 16px; margin-bottom: 10px; box-shadow: var(--shadow);
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+}
+.sim-result-card.podium { border-left: 4px solid var(--green); background: rgba(39,174,96,0.03); }
+.sim-result-card.miss { border-left: 4px solid var(--border); }
+.sim-rc-left { flex: 1; min-width: 200px; }
+.sim-rc-event { font-weight: 700; font-size: 0.95rem; }
+.sim-rc-detail { font-size: 0.8rem; color: var(--text2); margin-top: 2px; }
+.sim-rc-right { display: flex; gap: 16px; align-items: center; }
+.sim-rc-rank { text-align: center; }
+.sim-rc-rank .num { font-size: 1.3rem; font-weight: 800; }
+.sim-rc-rank .lbl { font-size: 0.68rem; color: var(--text3); }
+.sim-rc-verdict { padding: 4px 12px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; }
+.sim-rc-verdict.yes { background: rgba(39,174,96,0.12); color: var(--green); }
+.sim-rc-verdict.no { background: rgba(153,153,153,0.1); color: var(--text3); }
+.sim-rc-verdict.maybe { background: rgba(255,107,53,0.12); color: var(--accent2); }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Section titles */
+h2 {
+  font-size: 1.15rem; font-weight: 700; margin: 1.5rem 0 1rem;
+  display: flex; align-items: center; gap: 8px;
+}
+h2 .icon { font-size: 1.3rem; }
+h3 { font-size: 0.95rem; font-weight: 700; margin: 1.2rem 0 0.8rem; color: var(--tag-text); }
+
+/* Cards */
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-bottom: 1.2rem; }
+.card {
+  background: var(--card); border-radius: var(--radius); padding: 16px;
+  box-shadow: var(--shadow); border: 1px solid var(--border);
+  border-left: 3.5px solid var(--border); transition: transform 0.15s;
+}
+.card:hover { transform: translateY(-2px); }
+.card.red { border-left-color: var(--accent); }
+.card.orange { border-left-color: var(--accent2); }
+.card.green { border-left-color: var(--green); }
+.card.blue { border-left-color: var(--blue); }
+.card-label { font-size: 0.7rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px; }
+.card-value { font-size: 1.6rem; font-weight: 800; line-height: 1.2; }
+.card-value.accent { color: var(--accent); }
+.card-value.accent2 { color: var(--accent2); }
+.card-value.green { color: var(--green); }
+.card-value.blue { color: var(--blue); }
+.card-sub { font-size: 0.75rem; color: var(--text2); margin-top: 4px; }
+
+/* Insight box */
+.insight {
+  background: #fff; border: 1.5px solid var(--border); border-radius: var(--radius);
+  padding: 14px 18px; margin-bottom: 1rem; font-size: 0.85rem; line-height: 1.6;
+  border-left: 3.5px solid var(--hyrox-yellow);
+}
+.insight strong { color: var(--accent); }
+
+/* Tables */
+.table-wrap { overflow-x: auto; margin-bottom: 1.2rem; border-radius: var(--radius); box-shadow: var(--shadow); }
+table { width: 100%; border-collapse: collapse; font-size: 0.82rem; background: #fff; }
+th { text-align: left; padding: 10px 12px; background: linear-gradient(135deg, #FFF8F0, #FFE8D6); color: var(--text2); font-weight: 700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap; border-bottom: 2px solid var(--border); }
+td { padding: 10px 12px; border-bottom: 1px solid #f5ede4; }
+tr:hover td { background: #FFF8F0; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.highlight td { background: rgba(231,76,60,0.04); }
+/* Column colors for male/female/mixed */
+.col-m { background: rgba(41,128,185,0.08) !important; }
+.col-f { background: rgba(233,30,143,0.08) !important; }
+.col-x { background: rgba(142,68,173,0.08) !important; }
+th.col-m { background: rgba(41,128,185,0.15) !important; color: #2471A3; }
+th.col-f { background: rgba(233,30,143,0.15) !important; color: #C0278A; }
+th.col-x { background: rgba(142,68,173,0.15) !important; color: #7D3C98; }
+
+.badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.7rem; font-weight: 700; }
+.badge-easy { background: rgba(39,174,96,0.12); color: var(--green); }
+.badge-medium { background: rgba(255,107,53,0.12); color: var(--accent2); }
+.badge-hard { background: rgba(231,76,60,0.12); color: var(--accent); }
+.badge-death { background: rgba(231,76,60,0.2); color: var(--accent); }
+
+/* Charts */
+.chart-container {
+  background: #fff; border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 20px; margin-bottom: 1rem; box-shadow: var(--shadow);
+}
+.chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1rem; }
+@media (max-width: 768px) { .chart-row { grid-template-columns: 1fr; } }
+
+/* Strategy cards */
+.strategy {
+  background: #fff; border: 1.5px solid var(--border); border-radius: var(--radius);
+  padding: 18px 20px; margin-bottom: 12px; box-shadow: var(--shadow);
+  border-left: 4px solid var(--accent2); display: flex; gap: 16px; align-items: flex-start;
+  transition: transform 0.15s;
+}
+.strategy:hover { transform: translateY(-2px); }
+.strategy-rank {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #fff; font-size: 1.2rem; font-weight: 800;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.strategy-body { flex: 1; }
+.strategy-title { font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
+.strategy-detail { color: var(--text2); font-size: 0.82rem; line-height: 1.5; }
+
+/* Filters */
+.filter-row { display: flex; gap: 10px; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
+.filter-row label { font-size: 0.82rem; font-weight: 600; color: var(--text2); }
+select {
+  padding: 8px 12px; border-radius: 10px; border: 1.5px solid var(--border);
+  background: #fff; color: var(--text); font-size: 0.85rem; font-weight: 600;
+  outline: none; transition: border 0.2s; cursor: pointer;
+}
+select:focus { border-color: var(--accent); }
+
+/* Workout station tags */
+.station-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1rem; }
+.station-tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 5px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600;
+  background: var(--tag-bg); color: var(--tag-text); border: 1px solid rgba(211,84,0,0.15);
+}
+
+/* HYROX workout icons strip */
+.workout-strip {
+  display: flex; justify-content: center; gap: 12px; padding: 12px 0; margin-bottom: 1rem;
+  overflow-x: auto; scrollbar-width: none;
+}
+.workout-strip::-webkit-scrollbar { display: none; }
+.workout-icon {
+  width: 48px; height: 48px; border-radius: 12px;
+  background: #fff; border: 1.5px solid var(--border); box-shadow: var(--shadow);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.3rem; flex-shrink: 0; transition: all 0.2s;
+}
+.workout-icon:hover { transform: scale(1.1); border-color: var(--accent); }
+
+/* Back to top */
+.back-top {
+  position: fixed; bottom: 1.5rem; right: 1.2rem;
+  width: 42px; height: 42px; border-radius: 50%;
+  background: var(--accent); color: #fff; border: none;
+  font-size: 1.1rem; cursor: pointer;
+  box-shadow: 0 3px 12px rgba(231,76,60,0.3);
+  z-index: 99; opacity: 0; pointer-events: none;
+  transition: all 0.3s;
+  display: flex; align-items: center; justify-content: center;
+}
+.back-top.show { opacity: 1; pointer-events: auto; }
+.back-top:active { transform: scale(0.9); }
+
+/* Footer */
+.footer { text-align: center; padding: 2rem 1rem; color: var(--text3); font-size: 0.75rem; border-top: 1px solid var(--border); margin-top: 2rem; }
+</style>
+</head>
+<body>
+
+<!-- HYROX Decorative Elements -->
+<div class="deco deco-1">🏃</div>
+<div class="deco deco-2">🏋️</div>
+<div class="deco deco-3">🚣</div>
+<div class="deco deco-4">💪</div>
+
+<div class="header">
+  <div class="header-badge">▪ HYROX ▪ CHINA ▪ DATA</div>
+  <h1>🏃 Hyrox 中国赛区数据分析 🏋️</h1>
+  <p class="subtitle">2024.11 — 2026.04 · 9 站赛事 · 数据来源 hyresult.com</p>
+</div>
+
+<div class="container">
+  <!-- HYROX 8 Workout Icons -->
+  <div class="workout-strip">
+    <div class="workout-icon" title="SkiErg">⛷️</div>
+    <div class="workout-icon" title="Sled Push">🛷</div>
+    <div class="workout-icon" title="Sled Pull">⛓️</div>
+    <div class="workout-icon" title="Burpee Broad Jump">🤸</div>
+    <div class="workout-icon" title="Row">🚣</div>
+    <div class="workout-icon" title="Farmers Carry">🧑‍🌾</div>
+    <div class="workout-icon" title="Sandbag Lunges">🎒</div>
+    <div class="workout-icon" title="Wall Balls">🏐</div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('overview')">📊 赛事总览</div>
+    <div class="tab" onclick="showTab('trend')">📈 站台线趋势</div>
+    <div class="tab" onclick="showTab('age')">👥 年龄段分析</div>
+    <div class="tab" onclick="showTab('sim')">🎯 站台模拟器</div>
+    <div class="tab" onclick="showTab('workout')">🏋️ Workout 分项</div>
+  </div>
+
+  <!-- ===== OVERVIEW ===== -->
+  <div id="overview" class="tab-content active">
+    <h2><span class="icon">📊</span> 各站报名规模</h2>
+
+    <div class="insight">
+      <strong>口径说明：</strong>「报名队伍数量」= 各组别加总（双人/接力各算 1 队），奖牌按此发放；「报名人次」= 双人×2 + 接力×4 的人头数。
+    </div>
+
+    <div class="card-grid">
+      <div class="card red"><div class="card-label">最大站（队伍数）</div><div class="card-value accent">4,443</div><div class="card-sub">北京 26.03 · 报名人次 7,660</div></div>
+      <div class="card green"><div class="card-label">最小站（队伍数）</div><div class="card-value green">882</div><div class="card-sub">北京 24.11 · 报名人次 1,515</div></div>
+      <div class="card orange"><div class="card-label">北京年增长</div><div class="card-value accent2">+404%</div><div class="card-sub">24.11 → 26.03（882 → 4,443 队）</div></div>
+      <div class="card blue"><div class="card-label">最新新站</div><div class="card-value blue">2,052</div><div class="card-sub">武汉 26.04 · 首站中等规模</div></div>
+    </div>
+
+    <div class="chart-container"><canvas id="chartScale"></canvas></div>
+
+    <h3>个人赛报名趋势</h3>
+    <div class="chart-container"><canvas id="chartCategories"></canvas></div>
+
+    <h3>双人赛报名趋势</h3>
+    <div class="chart-container"><canvas id="chartDoubles"></canvas></div>
+
+    <h3>接力赛报名趋势</h3>
+    <div class="chart-container"><canvas id="chartRelay"></canvas></div>
+
+    <h3>各站 × 各组别报名队伍数量明细</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>赛事</th><th class="num">队伍</th><th class="num">人次</th>
+            <th class="num col-m">男子</th><th class="num col-f">女子</th>
+            <th class="num col-m">Pro男</th><th class="num col-f">Pro女</th>
+            <th class="num col-m">男双</th><th class="num col-f">女双</th><th class="num col-x">混双</th>
+            <th class="num col-m">Pro男双</th><th class="num col-f">Pro女双</th>
+            <th class="num col-m">男接力</th><th class="num col-f">女接力</th><th class="num col-x">混接力</th>
+          </tr>
+        </thead>
+        <tbody id="tbOverview"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===== TREND (站台线) ===== -->
+  <div id="trend" class="tab-content">
+    <h2><span class="icon">📈</span> 各年龄段站台线趋势</h2>
+    <div class="insight"><strong>站台线 = 该年龄段第 3 名的真实成绩。</strong>你的成绩快于这条线，就有机会站上领奖台。数据来自各站逐人/队排名的实际年龄段分组。</div>
+    <div class="sub-tabs" id="trendTabs" style="flex-wrap:wrap">
+      <div class="sub-tab active" onclick="switchTrend('men')">男子</div>
+      <div class="sub-tab" onclick="switchTrend('women')">女子</div>
+      <div class="sub-tab" onclick="switchTrend('pro_men')">Pro 男</div>
+      <div class="sub-tab" onclick="switchTrend('pro_women')">Pro 女</div>
+      <span style="color:var(--border)">│</span>
+      <div class="sub-tab" onclick="switchTrend('doubles_men')">男双</div>
+      <div class="sub-tab" onclick="switchTrend('doubles_women')">女双</div>
+      <div class="sub-tab" onclick="switchTrend('doubles_mixed')">混双</div>
+      <div class="sub-tab" onclick="switchTrend('pro_doubles_men')">Pro 男双</div>
+      <div class="sub-tab" onclick="switchTrend('pro_doubles_women')">Pro 女双</div>
+      <span style="color:var(--border)">│</span>
+      <div class="sub-tab" onclick="switchTrend('relay_men')">男接力</div>
+      <div class="sub-tab" onclick="switchTrend('relay_women')">女接力</div>
+      <div class="sub-tab" onclick="switchTrend('relay_mixed')">混接力</div>
+    </div>
+    <div class="sub-tabs sub-tabs-sm" id="trendAgTabs">
+      <div class="sub-tab-ag active" onclick="switchTrendAg(-1)">总</div>
+      <div class="sub-tab-ag" onclick="switchTrendAg(0)">16-24</div>
+      <div class="sub-tab-ag" onclick="switchTrendAg(1)">25-29</div>
+      <div class="sub-tab-ag" onclick="switchTrendAg(2)">30-34</div>
+      <div class="sub-tab-ag" onclick="switchTrendAg(3)">35-39</div>
+      <div class="sub-tab-ag" onclick="switchTrendAg(4)">40-44</div>
+      <div class="sub-tab-ag" onclick="switchTrendAg(5)">45-49</div>
+      <div class="sub-tab-ag" onclick="switchTrendAg(6)">50+</div>
+    </div>
+    <div class="sub-tabs sub-tabs-sm" id="trendRelayAgTabs" style="display:none">
+      <div class="sub-tab-ag active" onclick="switchTrendAg(-1)">总</div>
+      <div class="sub-tab-ag" onclick="switchTrendRelayAg(0)">U40</div>
+      <div class="sub-tab-ag" onclick="switchTrendRelayAg(1)">40+</div>
+    </div>
+    <div class="chart-container"><canvas id="chartTrend"></canvas></div>
+    <h3>各站站台数据</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>赛事</th><th class="num">总人数</th><th class="num">AG 人数</th><th class="num">AG 第1</th><th class="num">AG 第3（站台线）</th><th class="num">整体冠军</th><th class="num">整体中位数</th></tr></thead>
+        <tbody id="tbTrend"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===== AGE ===== -->
+  <div id="age" class="tab-content">
+    <h2><span class="icon">👥</span> 年龄段竞争密度</h2>
+    <div class="sub-tabs" id="ageTabs" style="flex-wrap:wrap">
+      <div class="sub-tab active" onclick="switchAge('men')">男子</div>
+      <div class="sub-tab" onclick="switchAge('women')">女子</div>
+      <div class="sub-tab" onclick="switchAge('pro_men')">Pro 男</div>
+      <div class="sub-tab" onclick="switchAge('pro_women')">Pro 女</div>
+      <span style="color:var(--border)">│</span>
+      <div class="sub-tab" onclick="switchAge('doubles_men')">男双</div>
+      <div class="sub-tab" onclick="switchAge('doubles_women')">女双</div>
+      <div class="sub-tab" onclick="switchAge('doubles_mixed')">混双</div>
+      <div class="sub-tab" onclick="switchAge('pro_doubles_men')">Pro 男双</div>
+      <div class="sub-tab" onclick="switchAge('pro_doubles_women')">Pro 女双</div>
+    </div>
+    <div class="filter-row">
+      <label>赛事：</label>
+      <select id="ageEvent" onchange="renderAge()"></select>
+    </div>
+    <div class="chart-row">
+      <div class="chart-container"><canvas id="chartAge"></canvas></div>
+      <div class="chart-container"><canvas id="chartAgeCompare"></canvas></div>
+    </div>
+    <h3>各年龄段获奖难度</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>年龄段</th><th class="num">人数</th><th class="num">占比</th><th>难度</th></tr></thead>
+        <tbody id="tbAge"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===== SIMULATOR ===== -->
+  <div id="sim" class="tab-content">
+    <h2><span class="icon">🎯</span> 站台模拟器</h2>
+    <div class="insight"><strong>输入你的目标成绩和年龄段</strong>，查看在各站各组别的预估排名和站台概率。基于历史数据中的年龄段分布和整体成绩分布推算。</div>
+
+    <div class="sim-input-row">
+      <div class="sim-field">
+        <label>目标成绩</label>
+        <div class="time-input">
+          <input type="number" id="simHour" min="0" max="5" value="1" style="width:50px"> :
+          <input type="number" id="simMin" min="0" max="59" value="10" style="width:50px"> :
+          <input type="number" id="simSec" min="0" max="59" value="0" style="width:50px">
+        </div>
+      </div>
+      <div class="sim-field">
+        <label>年龄段</label>
+        <div class="sub-tabs sub-tabs-sm" id="simAgTabs">
+          <div class="sub-tab-ag" onclick="setSimAg(0)">16-24</div>
+          <div class="sub-tab-ag" onclick="setSimAg(1)">25-29</div>
+          <div class="sub-tab-ag active" onclick="setSimAg(2)">30-34</div>
+          <div class="sub-tab-ag" onclick="setSimAg(3)">35-39</div>
+          <div class="sub-tab-ag" onclick="setSimAg(4)">40-44</div>
+          <div class="sub-tab-ag" onclick="setSimAg(5)">45-49</div>
+          <div class="sub-tab-ag" onclick="setSimAg(6)">50+</div>
+        </div>
+      </div>
+    </div>
+    <button class="sim-btn" onclick="runSim()">🔍 模拟分析</button>
+
+    <div id="simResults" style="margin-top:1rem"></div>
+  </div>
+
+  <!-- ===== WORKOUT ===== -->
+  <div id="workout" class="tab-content">
+    <h2><span class="icon">🏋️</span> Workout 分项数据</h2>
+    <p style="font-size:0.82rem;color:var(--text2);margin-bottom:1rem">武汉站 Top 5 男子 · 每位选手 8 个 workout + 8 段跑步 + Roxzone 过渡时间</p>
+
+    <div class="station-tags">
+      <span class="station-tag">⛷️ SkiErg</span>
+      <span class="station-tag">🛷 Sled Push</span>
+      <span class="station-tag">⛓️ Sled Pull</span>
+      <span class="station-tag">🤸 Burpee BJ</span>
+      <span class="station-tag">🚣 Row</span>
+      <span class="station-tag">🧑‍🌾 Farmers Carry</span>
+      <span class="station-tag">🎒 Sandbag Lunges</span>
+      <span class="station-tag">🏐 Wall Balls</span>
+    </div>
+
+    <div class="chart-container"><canvas id="chartWorkoutStack"></canvas></div>
+
+    <h3>各 Workout 耗时对比</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Workout</th><th class="num">#1 Davide</th><th class="num">#2 何亮亮</th><th class="num">#3 Wong</th><th class="num">#4 Nelson</th><th class="num">#5 张家颂</th><th class="num">均值</th><th class="num">极差</th></tr></thead>
+        <tbody id="tbWorkout"></tbody>
+      </table>
+    </div>
+
+    <div class="chart-row">
+      <div class="chart-container"><canvas id="chartWorkoutRadar"></canvas></div>
+      <div class="chart-container"><canvas id="chartTimeBreakdown"></canvas></div>
+    </div>
+
+    <div class="card-grid">
+      <div class="card orange"><div class="card-label">跑步占比</div><div class="card-value accent2">45-49%</div><div class="card-sub">决定总成绩的最大变量</div></div>
+      <div class="card green"><div class="card-label">最稳定项目</div><div class="card-value green">SkiErg / Row</div><div class="card-sub">Top 5 极差 &lt; 7 秒</div></div>
+      <div class="card red"><div class="card-label">差异最大</div><div class="card-value accent">Burpee BJ</div><div class="card-sub">Top 5 极差 101 秒</div></div>
+      <div class="card blue"><div class="card-label">Roxzone 过渡</div><div class="card-value blue">4:09-4:46</div><div class="card-sub">隐藏的可优化时间</div></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div style="margin-bottom:4px">🏃 HYROX China Data Dashboard · Generated by Claude Code</div>
+    <div>数据截至 2026-04-15 · 100 个 result ID 已保存供后续分析</div>
+  </div>
+</div>
+
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script>
+// ===== DATA =====
+const events=[
+  {id:'s7-2024-beijing',city:'北京 24.11',date:'2024-11',人次:1515,队伍:882,men:231,women:118,pro_men:134,pro_women:34,dm:56,dw:55,dmix:78,pdm:27,pdw:15,rm:22,rw:24,rmix:88},
+  {id:'s7-2024-hong-kong',city:'香港 24.11',date:'2024-11',人次:5764,队伍:3415,men:1009,women:524,pro_men:0,pro_women:0,dm:543,dw:453,dmix:456,pdm:0,pdw:0,rm:78,rw:85,rmix:136},
+  {id:'s7-2025-shanghai',city:'上海 25.04',date:'2025-04',人次:2920,队伍:1652,men:418,women:228,pro_men:178,pro_women:40,dm:153,dw:137,dmix:183,pdm:50,pdw:25,rm:46,rw:62,rmix:132},
+  {id:'s8-2025-hong-kong',city:'香港 25.07',date:'2025-07',人次:7546,队伍:4309,men:1190,women:521,pro_men:92,pro_women:39,dm:902,dw:583,dmix:283,pdm:38,pdw:18,rm:165,rw:166,rmix:140},
+  {id:'s8-2025-beijing',city:'北京 25.08',date:'2025-08',人次:4285,队伍:2402,men:609,women:314,pro_men:196,pro_women:78,dm:244,dw:228,dmix:291,pdm:69,pdw:34,rm:68,rw:69,rmix:202},
+  {id:'s8-2025-shanghai',city:'上海 25.11',date:'2025-11',人次:6387,队伍:3526,men:914,women:426,pro_men:227,pro_women:76,dm:388,dw:378,dmix:441,pdm:107,pdw:80,rm:112,rw:141,rmix:236},
+  {id:'s8-2025-shenzhen',city:'深圳 25.12',date:'2025-12',人次:6445,队伍:3694,men:928,women:461,pro_men:285,pro_women:83,dm:405,dw:370,dmix:539,pdm:131,pdw:85,rm:99,rw:96,rmix:212},
+  {id:'s8-2026-beijing',city:'北京 26.03',date:'2026-03',人次:7660,队伍:4443,men:1266,women:632,pro_men:275,pro_women:93,dm:446,dw:483,dmix:532,pdm:124,pdw:72,rm:107,rw:124,rmix:289},
+  {id:'s8-2026-wuhan',city:'武汉 26.04',date:'2026-04',人次:3769,队伍:2052,men:485,women:240,pro_men:134,pro_women:64,dm:204,dw:239,dmix:274,pdm:67,pdw:51,rm:66,rw:83,rmix:145},
+];
+const rankings=[
+  {id:'s7-2024-beijing',cat:'men',n:231,t1:'58:20',t2:'1:06:27',t3:'1:10:12',p10:'1:12:13',p50:'1:25:21',last:'1:33:56',ag:[4,22,32,18,15,7,2,0,0,0],cov:'top100'},
+  {id:'s7-2024-beijing',cat:'women',n:118,t1:'1:10:01',t2:'1:18:17',t3:'1:19:13',p10:'1:22:37',p50:'1:38:24',last:'2:04:09',ag:[6,19,32,21,7,8,5,1,0,0],cov:'top100'},
+  {id:'s7-2024-beijing',cat:'pro_men',n:134,t1:'1:00:56',t2:'1:06:38',t3:'1:09:06',p10:'1:13:48',p50:'1:26:32',last:'1:48:11',ag:[4,26,34,24,10,2,0,0,0,0],cov:'top100'},
+  {id:'s7-2024-beijing',cat:'pro_women',n:34,t1:'1:10:16',t2:'1:12:00',t3:'1:24:41',p10:'1:24:41',p50:'1:30:41',last:'2:31:17',ag:[3,8,7,6,8,1,1,0,0,0],cov:'full'},
+  {id:'s7-2024-hong-kong',cat:'men',n:1009,t1:'59:24',t2:'59:33',t3:'1:00:56',p10:'1:02:19',p50:'1:08:22',last:'1:13:01',ag:[4,12,35,30,15,3,1,0,0,0],cov:'top100'},
+  {id:'s7-2024-hong-kong',cat:'women',n:524,t1:'1:03:57',t2:'1:04:54',t3:'1:05:49',p10:'1:10:07',p50:'1:18:42',last:'1:24:02',ag:[7,19,31,22,17,3,1,0,0,0],cov:'top100'},
+  {id:'s8-2025-beijing',cat:'men',n:609,t1:'58:47',t2:'59:02',t3:'59:30',p10:'1:02:59',p50:'1:13:42',last:'1:18:56',ag:[8,27,35,22,7,1,0,0,0,0],cov:'top100'},
+  {id:'s8-2025-beijing',cat:'women',n:314,t1:'1:10:43',t2:'1:11:58',t3:'1:12:19',p10:'1:14:38',p50:'1:22:44',last:'1:31:14',ag:[4,22,27,31,9,5,2,0,0,0],cov:'top100'},
+  {id:'s8-2025-beijing',cat:'pro_men',n:196,t1:'56:50',t2:'59:46',t3:'1:00:16',p10:'1:06:59',p50:'1:17:29',last:'1:30:57',ag:[10,20,35,17,12,3,2,1,0,0],cov:'top100'},
+  {id:'s8-2025-beijing',cat:'pro_women',n:78,t1:'1:05:20',t2:'1:05:22',t3:'1:07:55',p10:'1:16:42',p50:'1:40:29',last:'5:04:52',ag:[4,17,17,12,9,13,3,3,0,0],cov:'full'},
+  {id:'s8-2025-shanghai',cat:'men',n:914,t1:'57:47',t2:'58:42',t3:'1:00:13',p10:'1:14:12',p50:'1:33:30',last:'3:04:35',ag:[45,140,308,216,123,49,20,11,2,0],cov:'full'},
+  {id:'s8-2025-shanghai',cat:'women',n:426,t1:'1:08:09',t2:'1:08:09',t3:'1:08:23',p10:'1:18:37',p50:'1:37:01',last:'3:19:22',ag:[21,89,109,115,51,25,8,7,0,1],cov:'full'},
+  {id:'s8-2025-shanghai',cat:'pro_men',n:227,t1:'57:16',t2:'1:01:48',t3:'1:02:59',p10:'1:10:26',p50:'1:28:37',last:'2:40:36',ag:[21,34,82,54,26,4,5,0,1,0],cov:'full'},
+  {id:'s8-2025-shanghai',cat:'pro_women',n:76,t1:'1:06:40',t2:'1:09:47',t3:'1:10:04',p10:'1:15:29',p50:'1:33:57',last:'2:34:47',ag:[3,12,27,14,12,6,1,1,0,0],cov:'full'},
+  {id:'s8-2025-shenzhen',cat:'men',n:928,t1:'58:40',t2:'59:25',t3:'1:01:19',p10:'1:17:21',p50:'1:37:27',last:'3:27:56',ag:[45,162,283,223,115,53,22,9,4,1],cov:'full'},
+  {id:'s8-2025-shenzhen',cat:'women',n:461,t1:'1:08:18',t2:'1:09:55',t3:'1:10:20',p10:'1:19:59',p50:'1:42:30',last:'6:04:33',ag:[33,101,129,99,55,22,9,7,1,0],cov:'full'},
+  {id:'s8-2025-shenzhen',cat:'pro_men',n:285,t1:'57:49',t2:'1:01:55',t3:'1:02:17',p10:'1:16:00',p50:'1:37:45',last:'3:20:13',ag:[26,44,100,71,23,14,1,2,1,0],cov:'full'},
+  {id:'s8-2025-shenzhen',cat:'pro_women',n:83,t1:'1:04:36',t2:'1:06:23',t3:'1:07:05',p10:'1:16:39',p50:'1:34:35',last:'2:32:48',ag:[6,19,16,23,9,3,5,1,0,0],cov:'full'},
+  // === HONG KONG S8 2025 (re-fetched, verified) ===
+  {id:'s8-2025-hong-kong',cat:'men',n:1190,t1:'1:01:28',t2:'1:02:18',t3:'1:02:56',p10:'1:18:19',p50:'1:38:20',last:'4:30:30',ag:[56,225,301,255,167,99,46,25,14,2],cov:'full'},
+  {id:'s8-2025-hong-kong',cat:'women',n:521,t1:'1:10:01',t2:'1:13:14',t3:'1:13:51',p10:'1:23:57',p50:'1:44:23',last:'3:46:47',ag:[30,95,157,104,62,41,23,6,2,0],cov:'full'},
+  {id:'s8-2025-hong-kong',cat:'pro_men',n:92,t1:'0:58:34',t2:'1:06:11',t3:'1:06:11',p10:'1:09:53',p50:'1:24:19',last:'2:23:59',ag:[3,10,32,26,12,5,1,3,0,0],cov:'full'},
+  {id:'s8-2025-hong-kong',cat:'pro_women',n:39,t1:'1:03:10',t2:'1:09:25',t3:'1:14:13',p10:'1:14:45',p50:'1:37:21',last:'2:30:34',ag:[1,8,10,8,5,3,2,1,1,0],cov:'full'},
+  {id:'s8-2026-beijing',cat:'men',n:1266,t1:'58:35',t2:'58:43',t3:'58:55',p10:'1:00:47',p50:'1:10:06',last:'1:14:28',ag:[8,19,38,20,10,5,0,0,0,0],cov:'top100'},
+  {id:'s8-2026-beijing',cat:'women',n:632,t1:'1:04:21',t2:'1:05:09',t3:'1:05:50',p10:'1:11:12',p50:'1:21:30',last:'1:27:12',ag:[5,26,30,21,12,4,1,1,0,0],cov:'top100'},
+  {id:'s8-2026-beijing',cat:'pro_men',n:275,t1:'1:00:25',t2:'1:00:50',t3:'1:02:20',p10:'1:06:03',p50:'1:18:41',last:'1:25:45',ag:[8,21,42,16,9,3,1,0,0,0],cov:'top100'},
+  {id:'s8-2026-beijing',cat:'pro_women',n:93,t1:'1:03:23',t2:'1:04:33',t3:'1:05:50',p10:'1:16:54',p50:'1:34:11',last:'3:13:29',ag:[5,17,26,23,12,7,3,0,0,0],cov:'full'},
+  {id:'s8-2026-wuhan',cat:'men',n:485,t1:'1:01:46',t2:'1:04:20',t3:'1:04:48',p10:'1:18:18',p50:'1:39:33',last:'3:37:56',ag:[26,92,138,141,52,16,12,6,2,0],cov:'full'},
+  {id:'s8-2026-wuhan',cat:'women',n:240,t1:'1:08:17',t2:'1:12:50',t3:'1:14:13',p10:'1:24:42',p50:'1:46:08',last:'5:10:16',ag:[14,32,74,63,34,16,7,0,0,0],cov:'full'},
+  {id:'s8-2026-wuhan',cat:'pro_men',n:134,t1:'1:05:14',t2:'1:06:01',t3:'1:06:04',p10:'1:13:59',p50:'1:34:15',last:'2:49:41',ag:[11,23,50,24,16,7,3,0,0,0],cov:'full'},
+  {id:'s8-2026-wuhan',cat:'pro_women',n:64,t1:'1:04:11',t2:'1:05:25',t3:'1:09:29',p10:'',p50:'',last:'',ag:[6,8,21,8,10,5,3,1,0,0],cov:'top100'},
+  // === DOUBLES MEN (S8 with 5yr AG) ===
+  {id:'s8-2025-hong-kong',cat:'doubles_men',n:892,t1:'1:00:18',t2:'1:00:47',t3:'1:00:49',p10:'1:11:41',p50:'1:29:07',last:'2:48:16',ag:[61,167,278,188,128,52,13,8,6,0],cov:'full'},
+  {id:'s8-2025-beijing',cat:'doubles_men',n:239,t1:'1:00:07',t2:'1:00:14',t3:'1:00:22',p10:'1:06:37',p50:'1:21:18',last:'2:25:28',ag:[7,46,81,64,31,10,4,0,1,0],cov:'full'},
+  {id:'s8-2025-shanghai',cat:'doubles_men',n:368,t1:'1:00:17',t2:'1:00:18',t3:'1:00:22',p10:'1:07:57',p50:'1:20:21',last:'2:30:16',ag:[6,71,146,95,49,13,4,2,2,0],cov:'full'},
+  {id:'s8-2025-shenzhen',cat:'doubles_men',n:392,t1:'1:00:00',t2:'1:00:06',t3:'1:00:18',p10:'1:08:05',p50:'1:21:48',last:'2:48:49',ag:[12,93,132,95,43,19,3,4,4,0],cov:'full'},
+  {id:'s8-2026-beijing',cat:'doubles_men',n:435,t1:'1:00:01',t2:'1:00:03',t3:'1:00:11',p10:'1:07:21',p50:'1:23:50',last:'6:32:32',ag:[26,73,149,115,55,17,9,0,2,0],cov:'full'},
+  {id:'s8-2026-wuhan',cat:'doubles_men',n:202,t1:'1:01:35',t2:'1:02:19',t3:'1:02:33',p10:'1:09:04',p50:'1:25:01',last:'2:28:22',ag:[3,46,69,54,21,10,1,0,0,0],cov:'full'},
+  // === DOUBLES WOMEN ===
+  {id:'s8-2025-hong-kong',cat:'doubles_women',n:582,t1:'1:01:58',t2:'1:06:36',t3:'1:07:19',p10:'1:13:38',p50:'1:19:48',last:'1:25:12',ag:[29,144,170,97,80,41,17,3,1,0],cov:'full'},
+  {id:'s8-2025-beijing',cat:'doubles_women',n:228,t1:'1:06:56',t2:'1:07:16',t3:'1:07:24',p10:'1:13:22',p50:'1:20:36',last:'1:27:20',ag:[6,42,70,62,32,11,5,0,0,0],cov:'full'},
+  {id:'s8-2025-shanghai',cat:'doubles_women',n:378,t1:'1:03:33',t2:'1:05:38',t3:'1:06:12',p10:'1:11:18',p50:'1:18:06',last:'1:21:56',ag:[7,70,126,105,51,13,4,1,1,0],cov:'full'},
+  {id:'s8-2025-shenzhen',cat:'doubles_women',n:370,t1:'1:02:46',t2:'1:03:53',t3:'1:05:36',p10:'1:10:51',p50:'1:17:33',last:'1:24:17',ag:[11,78,140,76,42,15,6,1,1,0],cov:'full'},
+  {id:'s8-2026-beijing',cat:'doubles_women',n:483,t1:'1:04:57',t2:'1:05:51',t3:'1:05:59',p10:'1:09:19',p50:'1:17:41',last:'1:23:06',ag:[11,80,154,127,74,26,10,1,0,0],cov:'full'},
+  {id:'s8-2026-wuhan',cat:'doubles_women',n:239,t1:'1:06:05',t2:'1:06:21',t3:'1:07:30',p10:'1:15:06',p50:'1:24:18',last:'1:31:26',ag:[9,38,87,60,34,5,5,1,0,0],cov:'full'},
+  // === DOUBLES MIXED ===
+  {id:'s8-2025-hong-kong',cat:'doubles_mixed',n:283,t1:'1:02:34',t2:'1:03:38',t3:'1:03:47',p10:'1:15:17',p50:'1:34:31',last:'2:56:04',ag:[12,72,87,64,31,11,4,1,0,0],cov:'full'},
+  {id:'s8-2025-beijing',cat:'doubles_mixed',n:291,t1:'0:59:57',t2:'1:00:00',t3:'1:01:10',p10:'1:10:00',p50:'1:25:00',last:'2:44:26',ag:[9,56,106,70,34,10,4,2,0,0],cov:'full'},
+  {id:'s8-2025-shanghai',cat:'doubles_mixed',n:441,t1:'0:58:10',t2:'0:59:31',t3:'0:59:43',p10:'1:10:26',p50:'1:25:03',last:'2:30:45',ag:[15,83,168,101,48,15,10,0,1,0],cov:'full'},
+  {id:'s8-2025-shenzhen',cat:'doubles_mixed',n:539,t1:'0:57:25',t2:'0:59:01',t3:'0:59:38',p10:'1:11:30',p50:'1:29:07',last:'3:35:21',ag:[19,118,197,125,54,15,8,2,1,0],cov:'full'},
+  {id:'s8-2026-beijing',cat:'doubles_mixed',n:532,t1:'0:58:33',t2:'1:00:02',t3:'1:02:32',p10:'1:14:26',p50:'1:29:40',last:'4:00:15',ag:[17,93,170,139,78,19,10,3,3,0],cov:'full'},
+  {id:'s8-2026-wuhan',cat:'doubles_mixed',n:274,t1:'0:58:22',t2:'1:00:00',t3:'1:00:36',p10:'1:09:39',p50:'1:28:15',last:'3:25:11',ag:[10,45,81,80,37,12,9,0,0,0],cov:'full'},
+  // === PRO DOUBLES MEN ===
+  {id:'s8-2025-hong-kong',cat:'pro_doubles_men',n:38,t1:'1:05:59',t2:'1:06:09',t3:'1:06:13',p10:'1:06:37',p50:'1:19:42',last:'2:19:55',ag:[2,11,12,6,4,2,1,0,0,0],cov:'full'},
+  {id:'s8-2025-beijing',cat:'pro_doubles_men',n:69,t1:'1:00:09',t2:'1:01:25',t3:'1:01:44',p10:'1:02:37',p50:'1:19:17',last:'2:12:50',ag:[2,19,20,8,13,4,2,1,0,0],cov:'full'},
+  {id:'s8-2025-shanghai',cat:'pro_doubles_men',n:107,t1:'1:01:03',t2:'1:01:19',t3:'1:01:32',p10:'1:04:11',p50:'1:13:05',last:'1:32:45',ag:[2,24,39,29,7,5,1,0,0,0],cov:'full'},
+  {id:'s8-2025-shenzhen',cat:'pro_doubles_men',n:131,t1:'1:00:19',t2:'1:01:10',t3:'1:01:24',p10:'1:05:02',p50:'1:15:47',last:'1:30:35',ag:[3,25,55,27,9,6,5,0,1,0],cov:'full'},
+  {id:'s8-2026-beijing',cat:'pro_doubles_men',n:124,t1:'1:00:06',t2:'1:01:21',t3:'1:02:08',p10:'1:04:14',p50:'1:14:48',last:'1:27:35',ag:[8,13,48,27,18,8,2,0,0,0],cov:'full'},
+  {id:'s8-2026-wuhan',cat:'pro_doubles_men',n:67,t1:'1:00:54',t2:'1:01:07',t3:'1:02:04',p10:'1:04:23',p50:'1:15:29',last:'2:04:07',ag:[5,12,22,18,4,5,1,0,0,0],cov:'full'},
+  // === PRO DOUBLES WOMEN ===
+  {id:'s8-2025-hong-kong',cat:'pro_doubles_women',n:18,t1:'1:11:59',t2:'1:16:03',t3:'1:16:47',p10:'1:16:34',p50:'1:26:46',last:'2:27:32',ag:[1,5,7,2,3,0,0,0,0,0],cov:'full'},
+  {id:'s8-2025-beijing',cat:'pro_doubles_women',n:34,t1:'1:08:28',t2:'1:08:48',t3:'1:09:42',p10:'1:11:13',p50:'1:25:46',last:'1:57:54',ag:[0,9,7,10,6,0,2,0,0,0],cov:'full'},
+  {id:'s8-2025-shanghai',cat:'pro_doubles_women',n:80,t1:'1:01:16',t2:'1:04:32',t3:'1:08:23',p10:'1:14:00',p50:'1:26:04',last:'2:05:10',ag:[2,14,33,13,6,7,3,0,0,0],cov:'full'},
+  {id:'s8-2025-shenzhen',cat:'pro_doubles_women',n:85,t1:'1:06:17',t2:'1:06:47',t3:'1:06:47',p10:'1:13:46',p50:'1:24:34',last:'2:09:34',ag:[5,13,26,17,15,7,1,1,0,0],cov:'full'},
+  {id:'s8-2026-beijing',cat:'pro_doubles_women',n:72,t1:'1:03:09',t2:'1:05:59',t3:'1:07:55',p10:'1:11:26',p50:'1:27:12',last:'2:24:57',ag:[1,12,23,18,13,2,2,1,0,0],cov:'full'},
+  {id:'s8-2026-wuhan',cat:'pro_doubles_women',n:51,t1:'1:06:11',t2:'1:08:43',t3:'1:08:48',p10:'1:10:25',p50:'1:21:56',last:'2:01:24',ag:[3,8,17,13,7,2,0,0,0,0],cov:'full'},
+  // === RELAY MEN (U40/40+ AG) ===
+  {id:'s7-2024-beijing',cat:'relay_men',n:22,t1:'1:03:56',t2:'1:05:38',t3:'1:08:14',p10:'1:08:14',p50:'1:19:39',last:'1:48:22',ag:[19,3],cov:'full'},
+  {id:'s7-2024-hong-kong',cat:'relay_men',n:78,t1:'1:04:38',t2:'1:06:50',t3:'1:10:16',p10:'1:16:12',p50:'1:26:51',last:'1:53:48',ag:[65,11],cov:'full'},
+  {id:'s7-2025-shanghai',cat:'relay_men',n:46,t1:'1:00:48',t2:'1:01:41',t3:'1:01:53',p10:'1:03:36',p50:'1:16:07',last:'1:32:54',ag:[40,6],cov:'full'},
+  {id:'s8-2025-hong-kong',cat:'relay_men',n:165,t1:'1:00:21',t2:'1:03:25',t3:'1:03:36',p10:'1:08:51',p50:'1:26:25',last:'1:38:31',ag:[133,31],cov:'full'},
+  {id:'s8-2025-beijing',cat:'relay_men',n:68,t1:'1:00:17',t2:'1:01:09',t3:'1:01:48',p10:'1:02:51',p50:'1:17:42',last:'2:04:42',ag:[57,11],cov:'full'},
+  {id:'s8-2025-shanghai',cat:'relay_men',n:112,t1:'1:00:18',t2:'1:00:25',t3:'1:00:28',p10:'1:03:41',p50:'1:16:04',last:'1:36:29',ag:[97,15],cov:'full'},
+  {id:'s8-2025-shenzhen',cat:'relay_men',n:99,t1:'1:00:41',t2:'1:01:17',t3:'1:01:48',p10:'1:07:36',p50:'1:20:10',last:'1:57:04',ag:[84,15],cov:'full'},
+  {id:'s8-2026-beijing',cat:'relay_men',n:107,t1:'1:00:31',t2:'1:01:15',t3:'1:01:31',p10:'1:08:20',p50:'1:27:01',last:'1:57:26',ag:[90,17],cov:'full'},
+  {id:'s8-2026-wuhan',cat:'relay_men',n:66,t1:'0:56:35',t2:'0:56:43',t3:'0:58:14',p10:'1:05:40',p50:'1:25:37',last:'2:41:15',ag:[59,7],cov:'full'},
+  // === RELAY WOMEN (U40/40+ AG) ===
+  {id:'s7-2024-beijing',cat:'relay_women',n:24,t1:'1:05:20',t2:'1:18:55',t3:'1:19:21',p10:'1:19:21',p50:'1:30:29',last:'1:58:52',ag:[18,6],cov:'full'},
+  {id:'s7-2024-hong-kong',cat:'relay_women',n:85,t1:'1:04:41',t2:'1:17:04',t3:'1:19:29',p10:'1:24:17',p50:'1:36:46',last:'2:09:33',ag:[67,18],cov:'full'},
+  {id:'s7-2025-shanghai',cat:'relay_women',n:62,t1:'1:11:30',t2:'1:13:58',t3:'1:14:11',p10:'1:17:46',p50:'1:28:17',last:'1:50:34',ag:[52,10],cov:'full'},
+  {id:'s8-2025-hong-kong',cat:'relay_women',n:165,t1:'1:11:05',t2:'1:13:45',t3:'1:14:31',p10:'1:23:07',p50:'1:34:25',last:'1:43:13',ag:[132,33],cov:'top100'},
+  {id:'s8-2025-beijing',cat:'relay_women',n:69,t1:'1:03:22',t2:'1:07:59',t3:'1:09:27',p10:'1:15:02',p50:'1:30:42',last:'2:21:18',ag:[60,9],cov:'full'},
+  {id:'s8-2025-shanghai',cat:'relay_women',n:141,t1:'1:05:49',t2:'1:06:51',t3:'1:08:12',p10:'1:11:30',p50:'1:24:23',last:'1:35:00',ag:[118,23],cov:'top100'},
+  {id:'s8-2025-shenzhen',cat:'relay_women',n:96,t1:'1:04:13',t2:'1:05:43',t3:'1:05:47',p10:'1:17:18',p50:'1:28:23',last:'2:07:23',ag:[86,10],cov:'full'},
+  {id:'s8-2026-beijing',cat:'relay_women',n:124,t1:'1:03:42',t2:'1:06:31',t3:'1:09:20',p10:'1:16:15',p50:'1:31:03',last:'1:44:25',ag:[103,21],cov:'top100'},
+  {id:'s8-2026-wuhan',cat:'relay_women',n:83,t1:'1:02:56',t2:'1:04:01',t3:'1:04:35',p10:'1:19:23',p50:'1:33:29',last:'2:14:45',ag:[69,14],cov:'full'},
+  // === RELAY MIXED (U40/40+ AG) ===
+  {id:'s7-2024-beijing',cat:'relay_mixed',n:88,t1:'1:01:15',t2:'1:04:03',t3:'1:05:31',p10:'1:12:07',p50:'1:23:17',last:'1:57:43',ag:[81,7],cov:'full'},
+  {id:'s7-2024-hong-kong',cat:'relay_mixed',n:136,t1:'1:00:03',t2:'1:00:59',t3:'1:03:08',p10:'1:12:58',p50:'1:25:57',last:'1:35:45',ag:[111,25],cov:'top100'},
+  {id:'s7-2025-shanghai',cat:'relay_mixed',n:132,t1:'1:01:42',t2:'1:03:59',t3:'1:04:12',p10:'1:09:22',p50:'1:18:18',last:'1:27:29',ag:[120,12],cov:'top100'},
+  {id:'s8-2025-hong-kong',cat:'relay_mixed',n:140,t1:'1:04:44',t2:'1:05:47',t3:'1:06:53',p10:'1:16:50',p50:'1:32:17',last:'1:44:54',ag:[122,18],cov:'top100'},
+  {id:'s8-2025-beijing',cat:'relay_mixed',n:202,t1:'1:00:40',t2:'1:02:25',t3:'1:03:19',p10:'1:05:34',p50:'1:16:31',last:'1:24:21',ag:[185,17],cov:'top100'},
+  {id:'s8-2025-shanghai',cat:'relay_mixed',n:236,t1:'1:01:08',t2:'1:01:47',t3:'1:03:43',p10:'1:06:11',p50:'1:13:59',last:'1:20:16',ag:[210,26],cov:'top100'},
+  {id:'s8-2025-shenzhen',cat:'relay_mixed',n:212,t1:'1:01:29',t2:'1:01:46',t3:'1:01:47',p10:'1:06:45',p50:'1:18:14',last:'1:24:42',ag:[192,20],cov:'top100'},
+  {id:'s8-2026-beijing',cat:'relay_mixed',n:289,t1:'1:00:37',t2:'1:01:05',t3:'1:01:32',p10:'1:07:47',p50:'1:17:38',last:'1:25:25',ag:[248,41],cov:'top100'},
+  {id:'s8-2026-wuhan',cat:'relay_mixed',n:145,t1:'1:00:46',t2:'1:01:12',t3:'1:02:42',p10:'1:11:01',p50:'1:26:34',last:'1:38:36',ag:[132,13],cov:'top100'},
+];
+const agLabels=['16-24','25-29','30-34','35-39','40-44','45-49','50-54','55-59','60-64','65+'];
+const workoutData=[
+  {name:'Davide Liu',total:3706,run:1687,w:[250,179,224,223,263,97,228,306],rox:249},
+  {name:'何亮亮',total:3860,run:1865,w:[253,165,236,192,263,73,220,308],rox:285},
+  {name:'Elton Wong',total:3888,run:1920,w:[248,158,267,172,262,109,208,267],rox:277},
+  {name:'Nate Nelson',total:3938,run:1934,w:[249,171,213,223,265,92,249,256],rox:286},
+  {name:'张家颂',total:4024,run:1893,w:[251,195,205,273,258,112,243,329],rox:265},
+];
+const wLabels=['SkiErg','Sled Push','Sled Pull','Burpee BJ','Row','Farmers Carry','Sandbag Lunges','Wall Balls'];
+
+// ===== HELPERS =====
+function timeToSec(t){if(!t)return null;const p=t.split(':').map(Number);return p.length===3?p[0]*3600+p[1]*60+p[2]:p[0]*60+p[1]}
+function secToTime(s){if(s==null)return'—';const m=Math.floor(s/60),ss=s%60;return`${m}:${String(Math.round(ss)).padStart(2,'0')}`}
+function fmtSec(s){const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),ss=s%60;return h>0?`${h}:${String(m).padStart(2,'0')}:${String(ss).padStart(2,'0')}`:`${m}:${String(ss).padStart(2,'0')}`}
+
+const CI={};
+function gc(key,canvasId){if(!canvasId)canvasId=key;if(CI[key]){CI[key].destroy();delete CI[key]}return document.getElementById(canvasId)}
+Chart.defaults.font.family="-apple-system,'Noto Sans SC',sans-serif";
+Chart.defaults.color='#666';
+
+const catColors={men:'#2980B9',women:'#E91E8F',pro_men:'#E74C3C',pro_women:'#8E44AD',doubles_men:'#2471A3',doubles_women:'#C0278A',doubles_mixed:'#7D3C98',pro_doubles_men:'#D35400',pro_doubles_women:'#A04000',relay_men:'#1ABC9C',relay_women:'#16A085',relay_mixed:'#117864'};
+const catNames={men:'男子',women:'女子',pro_men:'Pro 男',pro_women:'Pro 女',doubles_men:'男双',doubles_women:'女双',doubles_mixed:'混双',pro_doubles_men:'Pro 男双',pro_doubles_women:'Pro 女双',relay_men:'男接力',relay_women:'女接力',relay_mixed:'混接力'};
+// catHasAg: 0=none, 1=standard 10-group, 2=relay U40/40+ (ag=[U40,40+])
+const catHasAg={men:1,women:1,pro_men:1,pro_women:1,doubles_men:1,doubles_women:1,doubles_mixed:1,pro_doubles_men:1,pro_doubles_women:1,relay_men:2,relay_women:2,relay_mixed:2};
+const relayAgLabels=['U40','40+'];
+
+// ===== TABS =====
+function showTab(id){
+  document.querySelectorAll('.tab-content').forEach(e=>e.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(e=>e.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const map={overview:'总览',trend:'站台线',age:'年龄',sim:'模拟器',workout:'Workout'};
+  document.querySelectorAll('.tab').forEach(e=>{if(e.textContent.includes(map[id]||''))e.classList.add('active')});
+  if(id==='trend')renderTrend();if(id==='age')renderAge();
+}
+
+// ===== OVERVIEW =====
+function renderOverview(){
+  document.getElementById('tbOverview').innerHTML=events.map(e=>`<tr>
+    <td><strong>${e.city}</strong></td>
+    <td class="num"><strong>${e.队伍.toLocaleString()}</strong></td><td class="num" style="color:var(--text3)">${e.人次.toLocaleString()}</td>
+    <td class="num col-m">${e.men}</td><td class="num col-f">${e.women}</td>
+    <td class="num col-m">${e.pro_men||'—'}</td><td class="num col-f">${e.pro_women||'—'}</td>
+    <td class="num col-m">${e.dm}</td><td class="num col-f">${e.dw}</td><td class="num col-x">${e.dmix}</td>
+    <td class="num col-m">${e.pdm||'—'}</td><td class="num col-f">${e.pdw||'—'}</td>
+    <td class="num col-m">${e.rm}</td><td class="num col-f">${e.rw}</td><td class="num col-x">${e.rmix}</td></tr>`).join('');
+
+  CI.scale=new Chart(gc('scale','chartScale'),{type:'bar',data:{labels:events.map(e=>e.city),datasets:[
+    {label:'报名队伍数量',data:events.map(e=>e.队伍),backgroundColor:'rgba(231,76,60,0.65)',borderRadius:6},
+    {label:'报名人次',data:events.map(e=>e.人次),backgroundColor:'rgba(255,107,53,0.2)',borderColor:'rgba(255,107,53,0.4)',borderWidth:1,borderRadius:6}
+  ]},options:{responsive:true,plugins:{title:{display:true,text:'各站报名规模对比',font:{size:14,weight:'bold'}}},scales:{x:{grid:{display:false}},y:{grid:{color:'#f0e6dc'}}}}});
+
+  CI.cats=new Chart(gc('cats','chartCategories'),{type:'line',data:{labels:events.map(e=>e.city),datasets:['men','women','pro_men','pro_women'].map(c=>({
+    label:catNames[c],data:events.map(e=>e[c]||null),borderColor:catColors[c],backgroundColor:catColors[c]+'22',tension:.3,pointRadius:4,spanGaps:true,fill:true
+  }))},options:{responsive:true,plugins:{title:{display:true,text:'个人赛报名队伍趋势',font:{size:14,weight:'bold'}}},scales:{x:{grid:{display:false}},y:{grid:{color:'#f0e6dc'}}}}});
+
+  // Doubles chart
+  const doublesKeys=[
+    {key:'dm',label:'男双',color:'#2980B9'},
+    {key:'dw',label:'女双',color:'#E91E8F'},
+    {key:'dmix',label:'混双',color:'#8E44AD'},
+    {key:'pdm',label:'Pro男双',color:'#2471A3'},
+    {key:'pdw',label:'Pro女双',color:'#C0278A'},
+  ];
+  CI.doubles=new Chart(gc('doubles','chartDoubles'),{type:'line',data:{labels:events.map(e=>e.city),datasets:doublesKeys.map(d=>({
+    label:d.label,data:events.map(e=>e[d.key]||null),borderColor:d.color,backgroundColor:d.color+'22',tension:.3,pointRadius:4,spanGaps:true,fill:false
+  }))},options:{responsive:true,plugins:{title:{display:true,text:'双人赛报名队伍趋势',font:{size:14,weight:'bold'}}},scales:{x:{grid:{display:false}},y:{grid:{color:'#f0e6dc'}}}}});
+
+  // Relay chart
+  const relayKeys=[
+    {key:'rm',label:'男接力',color:'#2980B9'},
+    {key:'rw',label:'女接力',color:'#E91E8F'},
+    {key:'rmix',label:'混接力',color:'#8E44AD'},
+  ];
+  CI.relay=new Chart(gc('relay','chartRelay'),{type:'line',data:{labels:events.map(e=>e.city),datasets:relayKeys.map(d=>({
+    label:d.label,data:events.map(e=>e[d.key]||null),borderColor:d.color,backgroundColor:d.color+'22',tension:.3,pointRadius:4,spanGaps:true,fill:false
+  }))},options:{responsive:true,plugins:{title:{display:true,text:'接力赛报名队伍趋势',font:{size:14,weight:'bold'}}},scales:{x:{grid:{display:false}},y:{grid:{color:'#f0e6dc'}}}}});
+}
+
+// ===== REAL AG PODIUM DATA =====
+const agPodiumReal={"s8-2026-wuhan":{"men":{"25-29":{"c":92,"1":3706,"2":4142,"3":4206},"40-44":{"c":52,"1":3860,"2":3938,"3":4257},"30-34":{"c":138,"1":3888,"2":4048,"3":4153},"35-39":{"c":141,"1":4024,"2":4210,"3":4362},"16-24":{"c":26,"1":4375,"2":4545,"3":4640},"50-54":{"c":12,"1":4727,"2":4984,"3":5078},"45-49":{"c":16,"1":5281,"2":5283,"3":5487},"60-64":{"c":2,"1":5535,"2":8440},"55-59":{"c":6,"1":6035,"2":6187,"3":6510}},"pro_men":{"25-29":{"c":23,"1":3914,"2":3961,"3":3964},"30-34":{"c":50,"1":3983,"2":3992,"3":4002},"40-44":{"c":16,"1":4093,"2":4937,"3":5026},"16-24":{"c":11,"1":4525,"2":4828,"3":5922},"35-39":{"c":24,"1":4722,"2":4849,"3":5140},"50-54":{"c":3,"1":4855,"2":6293,"3":8569},"45-49":{"c":7,"1":5139,"2":5265,"3":5599}},"women":{"30-34":{"c":74,"1":4097,"2":4778,"3":4847},"16-24":{"c":14,"1":4370,"2":5303,"3":5650},"40-44":{"c":34,"1":4453,"2":4732,"3":5142},"35-39":{"c":63,"1":4644,"2":4769,"3":4894},"25-29":{"c":32,"1":4805,"2":4860,"3":4926},"45-49":{"c":16,"1":4887,"2":4955,"3":5518},"50-54":{"c":7,"1":5346,"2":6301,"3":6614}},"doubles_mixed":{"25-29":{"c":45,"1":3502,"2":3822,"3":3964},"30-34":{"c":81,"1":3600,"2":3636,"3":3714},"35-39":{"c":80,"1":3738,"2":3886,"3":4062},"40-44":{"c":37,"1":4002,"2":4023,"3":4049},"16-24":{"c":10,"1":4047,"2":4058,"3":4286},"45-49":{"c":12,"1":4118,"2":4189,"3":4641},"50-54":{"c":9,"1":4607,"2":4792,"3":4997}},"doubles_men":{"16-24":{"c":3,"1":4815,"2":5115,"3":8694},"25-29":{"c":46,"1":3695,"2":3739,"3":3790},"30-34":{"c":69,"1":3519,"2":3598,"3":3827},"35-39":{"c":54,"1":3753,"2":3916,"3":4209},"40-44":{"c":21,"1":3848,"2":3912,"3":3935},"45-49":{"c":10,"1":3904,"2":3966,"3":4202},"50-54":{"c":1,"1":5512}},"doubles_women":{"30-34":{"c":87,"1":3965,"2":3981,"3":4050},"35-39":{"c":60,"1":4225,"2":4532,"3":4534},"25-29":{"c":38,"1":4276,"2":4506,"3":4588},"16-24":{"c":9,"1":4313,"2":4415,"3":5148},"40-44":{"c":34,"1":4508,"2":4807,"3":4903},"50-54":{"c":5,"1":4948,"2":5577,"3":6049},"45-49":{"c":5,"1":5058,"2":5486,"3":5892},"55-59":{"c":1,"1":6753}},"pro_doubles_men":{"16-24":{"c":0,"1":3724,"2":3745,"3":4358},"25-29":{"c":0,"1":3995,"2":4075,"3":4192},"30-34":{"c":0,"1":3575,"2":3667,"3":3793},"35-39":{"c":0,"1":3479,"2":3654,"3":4094},"40-44":{"c":0,"1":4330,"2":4749,"3":5000},"45-49":{"c":0,"1":4181,"2":4288,"3":4446},"50-54":{"c":0,"1":5720}},"pro_doubles_women":{"16-24":{"c":0,"1":4639,"2":5166,"3":5701},"25-29":{"c":0,"1":4123,"2":4128,"3":4170},"30-34":{"c":0,"1":4184,"2":4377,"3":4385},"35-39":{"c":0,"1":3971,"2":4225,"3":4757},"40-44":{"c":0,"1":4401,"2":4665,"3":4761},"45-49":{"c":0,"1":4389,"2":5281}},"relay_men":{"U40":{"c":56,"1":3670,"2":3689,"3":3766},"40+":{"c":6,"1":3779,"2":3940,"3":4139}},"relay_women":{"U40":{"c":69,"1":3875,"2":3885,"3":3949},"40+":{"c":14,"1":3776,"2":3841,"3":4700}},"relay_mixed":{"U40":{"c":90,"1":3646,"2":3672,"3":3857},"40+":{"c":8,"1":3762,"2":3780,"3":3824}}},"s7-2024-beijing":{"doubles_mixed":{"16-29":{"c":14,"1":3697,"2":4265,"3":4267},"30-39":{"c":52,"1":3747,"2":3753,"3":3824},"40-49":{"c":11,"1":4551,"2":5100,"3":5253},"50-59":{"c":1,"1":6455}},"men":{"16-24":{"c":6,"1":4874,"2":5399,"3":5575},"25-29":{"c":37,"1":3987,"2":4260,"3":4299},"30-34":{"c":60,"1":4277,"2":4295,"3":4315},"35-39":{"c":55,"1":4212,"2":4276,"3":4355},"40-44":{"c":43,"1":4427,"2":4464,"3":4693},"45-49":{"c":18,"1":5121,"2":5144,"3":5158},"50-54":{"c":7,"1":5325,"2":5384,"3":5827},"55-59":{"c":2,"1":6483,"2":7147},"60-64":{"c":2,"1":5877,"2":6975}},"women":{"16-24":{"c":6,"1":4887,"2":5096,"3":5643},"25-29":{"c":19,"1":4753,"2":5323,"3":5359},"30-34":{"c":39,"1":4201,"2":4852,"3":4957},"35-39":{"c":26,"1":4697,"2":4811,"3":4812},"40-44":{"c":10,"1":5148,"2":5483,"3":5904},"45-49":{"c":8,"1":4812,"2":5311,"3":5420},"50-54":{"c":7,"1":5364,"2":5925,"3":5963},"55-59":{"c":2,"1":5808,"2":8648}},"pro_men":{"16-24":{"c":7,"1":5015,"2":5026,"3":5483},"25-29":{"c":34,"1":3656,"2":4159,"3":4389},"30-34":{"c":43,"1":4146,"2":4358,"3":4463},"35-39":{"c":32,"1":3998,"2":4292,"3":4328},"40-44":{"c":13,"1":4633,"2":4684,"3":4886},"45-49":{"c":5,"1":4970,"2":5700,"3":7508}},"pro_women":{"16-24":{"c":3,"1":5232,"2":5310,"3":5411},"25-29":{"c":8,"1":5232,"2":5602,"3":5618},"30-34":{"c":7,"1":4216,"2":5081,"3":5211},"35-39":{"c":6,"1":4320,"2":5326,"3":5381},"40-44":{"c":8,"1":5211,"2":5348,"3":5707},"45-49":{"c":1,"1":5181},"50-54":{"c":1,"1":5309}},"relay_men":{"U40":{"c":19,"1":3836,"2":3938,"3":4094},"40+":{"c":3,"1":4937,"2":5079,"3":5524}},"relay_women":{"U40":{"c":18,"1":3920,"2":4735,"3":4761},"40+":{"c":6,"1":4866,"2":5122,"3":5219}},"relay_mixed":{"U40":{"c":80,"1":3675,"2":3843,"3":3931},"40+":{"c":7,"1":4292,"2":4730,"3":4823}}},"s7-2024-hong-kong":{"doubles_mixed":{"16-29":{"c":113,"1":3206,"2":3365,"3":3454},"40-49":{"c":66,"1":3477,"2":3531,"3":3884},"30-39":{"c":266,"1":3782,"2":3786,"3":3858},"50-59":{"c":11,"1":4211,"2":4592,"3":5470}},"men":{"16-24":{"c":28,"1":3573,"2":3907,"3":4111},"25-29":{"c":155,"1":3872,"2":3954,"3":4056},"30-34":{"c":250,"1":3656,"2":3722,"3":3777},"35-39":{"c":253,"1":3564,"2":3705,"3":3722},"40-44":{"c":164,"1":3713,"2":3780,"3":3870},"45-49":{"c":98,"1":3968,"2":4147,"3":4161},"50-54":{"c":34,"1":3919,"2":4560,"3":4882},"55-59":{"c":17,"1":4717,"2":4921,"3":4928},"60-64":{"c":10,"1":5434,"2":6028,"3":6385}},"women":{"16-24":{"c":31,"1":4590,"2":4750,"3":4815},"25-29":{"c":100,"1":4139,"2":4207,"3":4402},"30-34":{"c":145,"1":3980,"2":4026,"3":4138},"35-39":{"c":98,"1":3837,"2":3894,"3":4367},"40-44":{"c":75,"1":3949,"2":4164,"3":4186},"45-49":{"c":45,"1":4645,"2":4983,"3":5032},"50-54":{"c":20,"1":4599,"2":5275,"3":5279},"55-59":{"c":8,"1":5348,"2":6597,"3":6737},"60-64":{"c":1,"1":5816}},"relay_men":{"U40":{"c":62,"1":3878,"2":4010,"3":4216},"40+":{"c":11,"1":4572,"2":4726,"3":4789}},"relay_women":{"U40":{"c":67,"1":3881,"2":4624,"3":4769},"40+":{"c":18,"1":5079,"2":5119,"3":5158}},"relay_mixed":{"U40":{"c":79,"1":3659,"2":3852,"3":3927},"40+":{"c":21,"1":3603,"2":3788,"3":4009}}},"s7-2025-shanghai":{"doubles_mixed":{"30-39":{"c":124,"1":3664,"2":3775,"3":3778},"16-29":{"c":36,"1":4109,"2":4119,"3":4184},"40-49":{"c":22,"1":4166,"2":4346,"3":4508},"50-59":{"c":1,"1":7890}},"relay_men":{"U40":{"c":37,"1":3648,"2":3701,"3":3773},"40+":{"c":6,"1":3713,"2":3837,"3":4337}},"relay_women":{"U40":{"c":51,"1":4438,"2":4451,"3":4489},"40+":{"c":10,"1":4290,"2":4567,"3":4629}},"relay_mixed":{"U40":{"c":87,"1":3702,"2":3839,"3":3852},"40+":{"c":11,"1":4085,"2":4182,"3":4195}}},"s8-2025-beijing":{"doubles_mixed":{"25-29":{"c":56,"1":3597,"2":3670,"3":3880},"30-34":{"c":106,"1":3600,"2":3686,"3":3722},"35-39":{"c":70,"1":3718,"2":3766,"3":3902},"40-44":{"c":34,"1":3818,"2":4112,"3":4131},"16-24":{"c":9,"1":4094,"2":4575,"3":4880},"45-49":{"c":10,"1":4346,"2":4514,"3":4803},"50-54":{"c":4,"1":4749,"2":5433,"3":5448},"55-59":{"c":2,"1":4949,"2":5919}},"men":{"16-24":{"c":38,"1":3527,"2":4005,"3":4125},"25-29":{"c":94,"1":3542,"2":3728,"3":3849},"30-34":{"c":186,"1":3652,"2":3671,"3":3740},"35-39":{"c":154,"1":3570,"2":3779,"3":3880},"40-44":{"c":78,"1":4112,"2":4123,"3":4308},"45-49":{"c":33,"1":4720,"2":4824,"3":4869},"50-54":{"c":17,"1":4844,"2":5206,"3":5372},"55-59":{"c":4,"1":5506,"2":5555,"3":6177},"60-64":{"c":4,"1":5649,"2":5715,"3":6125}},"women":{"16-24":{"c":16,"1":4932,"2":4964,"3":4983},"25-29":{"c":61,"1":4243,"2":4339,"3":4363},"30-34":{"c":84,"1":4489,"2":4575,"3":4630},"35-39":{"c":82,"1":4318,"2":4339,"3":4378},"40-44":{"c":35,"1":4919,"2":4938,"3":5145},"45-49":{"c":23,"1":4478,"2":4797,"3":4813},"50-54":{"c":12,"1":4529,"2":5457,"3":5693}},"pro_men":{"16-24":{"c":19,"1":3773,"2":3859,"3":4019},"25-29":{"c":41,"1":3410,"2":3616,"3":3999},"30-34":{"c":58,"1":3586,"2":3926,"3":3962},"35-39":{"c":36,"1":4002,"2":4121,"3":4156},"40-44":{"c":21,"1":4063,"2":4121,"3":4212},"45-49":{"c":13,"1":5341,"2":5402,"3":5426},"50-54":{"c":5,"1":4835,"2":5457,"3":6008},"55-59":{"c":2,"1":4550,"2":7344}},"pro_women":{"16-24":{"c":4,"1":4643,"2":5304,"3":5661},"25-29":{"c":17,"1":3920,"2":4552,"3":4602},"30-34":{"c":17,"1":3922,"2":4075,"3":4354},"35-39":{"c":12,"1":4176,"2":5163,"3":5445},"40-44":{"c":9,"1":4888,"2":6048,"3":6086},"45-49":{"c":13,"1":4887,"2":5197,"3":5207},"50-54":{"c":3,"1":5246,"2":7444,"3":18292},"55-59":{"c":3,"1":5472,"2":6350,"3":8110}},"doubles_men":{"16-24":{"c":7,"1":4207,"2":4378,"3":4746},"25-29":{"c":46,"1":3378,"2":3427,"3":3464},"30-34":{"c":81,"1":3535,"2":3607,"3":3627},"35-39":{"c":64,"1":3351,"2":3669,"3":3995},"40-44":{"c":31,"1":3614,"2":3683,"3":3728},"45-49":{"c":10,"1":3891,"2":4070,"3":4259},"50-54":{"c":4,"1":4036,"2":4390,"3":4689},"60-64":{"c":1,"1":5117}},"doubles_women":{"25-29":{"c":42,"1":4016,"2":4135,"3":4387},"35-39":{"c":62,"1":4036,"2":4044,"3":4199},"30-34":{"c":70,"1":4116,"2":4351,"3":4353},"16-24":{"c":6,"1":4402,"2":5002,"3":5223},"40-44":{"c":32,"1":4440,"2":4608,"3":4656},"45-49":{"c":11,"1":4597,"2":4610,"3":4639},"50-54":{"c":5,"1":4807,"2":5443,"3":5606}},"pro_doubles_men":{"16-24":{"c":0,"1":4843,"2":5555},"25-29":{"c":0,"1":3296,"2":3436,"3":3510},"30-34":{"c":0,"1":3609,"2":4020,"3":4275},"35-39":{"c":0,"1":3581,"2":3736,"3":3953},"40-44":{"c":0,"1":3560,"2":3807,"3":3929},"45-49":{"c":0,"1":4524,"2":4743,"3":4942},"50-54":{"c":0,"1":5180,"2":5353},"55-59":{"c":0,"1":6515}},"pro_doubles_women":{"25-29":{"c":0,"1":4222,"2":4393,"3":4591},"30-34":{"c":0,"1":4706,"2":5015,"3":5058},"35-39":{"c":0,"1":4128,"2":4182,"3":4709},"40-44":{"c":0,"1":4108,"2":4529,"3":4779},"50-54":{"c":0,"1":5150,"2":6312}},"relay_men":{"U40":{"c":48,"1":3617,"2":3669,"3":3708},"40+":{"c":11,"1":3788,"2":3886,"3":3957}},"relay_women":{"U40":{"c":60,"1":3802,"2":4079,"3":4167},"40+":{"c":9,"1":4474,"2":4502,"3":4587}},"relay_mixed":{"U40":{"c":87,"1":3640,"2":3745,"3":3799},"40+":{"c":11,"1":3910,"2":4099,"3":4176}}},"s8-2026-beijing":{"doubles_mixed":{"30-34":{"c":170,"1":3513,"2":3602,"3":3768},"35-39":{"c":139,"1":3752,"2":3846,"3":3959},"40-44":{"c":78,"1":3909,"2":3936,"3":4026},"16-24":{"c":17,"1":4075,"2":4180,"3":4618},"25-29":{"c":93,"1":4153,"2":4286,"3":4291},"50-54":{"c":10,"1":4298,"2":4689,"3":4690},"45-49":{"c":19,"1":4298,"2":4311,"3":4416},"60-64":{"c":3,"1":4363,"2":6925,"3":7545},"55-59":{"c":3,"1":4689,"2":5591,"3":6439}},"men":{"16-24":{"c":79,"1":3523,"2":3535,"3":4027},"25-29":{"c":218,"1":3543,"2":3544,"3":3849},"30-34":{"c":378,"1":3515,"2":3572,"3":3575},"35-39":{"c":308,"1":3643,"2":3820,"3":3867},"40-44":{"c":189,"1":3670,"2":3863,"3":3899},"45-49":{"c":62,"1":3893,"2":4151,"3":4202},"50-54":{"c":15,"1":4520,"2":4763,"3":4767},"55-59":{"c":14,"1":5350,"2":5637,"3":5639},"60-64":{"c":1,"1":7624},"65-69":{"c":2,"1":8062,"2":13719}},"women":{"16-24":{"c":29,"1":4172,"2":4689,"3":4938},"25-29":{"c":129,"1":3861,"2":3950,"3":4057},"30-34":{"c":170,"1":3909,"2":4061,"3":4272},"35-39":{"c":150,"1":4204,"2":4278,"3":4383},"40-44":{"c":83,"1":4276,"2":4593,"3":4623},"45-49":{"c":41,"1":4319,"2":4473,"3":4907},"50-54":{"c":15,"1":4776,"2":5288,"3":5501},"55-59":{"c":11,"1":4917,"2":5267,"3":5893},"60-64":{"c":3,"1":6140,"2":7384,"3":7515},"65-69":{"c":1,"1":19424}},"pro_men":{"16-24":{"c":13,"1":4194,"2":4264,"3":4289},"25-29":{"c":52,"1":3650,"2":3824,"3":3942},"30-34":{"c":89,"1":3625,"2":3740,"3":3805},"35-39":{"c":71,"1":3793,"2":4262,"3":4546},"40-44":{"c":30,"1":4003,"2":4019,"3":4274},"45-49":{"c":12,"1":4187,"2":4827,"3":5004},"50-54":{"c":5,"1":4521,"2":6663,"3":7467},"55-59":{"c":2,"1":6504,"2":6783},"60-64":{"c":1,"1":7170}},"pro_women":{"16-24":{"c":5,"1":4713,"2":5631,"3":5651},"25-29":{"c":17,"1":3873,"2":4012,"3":4882},"30-34":{"c":26,"1":3950,"2":4682,"3":4785},"35-39":{"c":23,"1":3803,"2":4074,"3":4371},"40-44":{"c":12,"1":4614,"2":5022,"3":5259},"45-49":{"c":7,"1":5107,"2":5681,"3":5867},"50-54":{"c":3,"1":5309,"2":5983,"3":6161}},"doubles_men":{"16-24":{"c":26,"1":3309,"2":3497,"3":3762},"25-29":{"c":73,"1":3280,"2":3537,"3":3583},"30-34":{"c":149,"1":3296,"2":3539,"3":3590},"35-39":{"c":115,"1":3503,"2":3582,"3":3730},"40-44":{"c":55,"1":3611,"2":3646,"3":3656},"45-49":{"c":17,"1":3561,"2":4026,"3":4031},"50-54":{"c":9,"1":4041,"2":4502,"3":4689},"60-64":{"c":2,"1":4617,"2":7106}},"doubles_women":{"35-39":{"c":127,"1":3897,"2":4228,"3":4339},"16-24":{"c":11,"1":3951,"2":3975,"3":4159},"25-29":{"c":80,"1":3959,"2":3998,"3":4124},"30-34":{"c":154,"1":4037,"2":4094,"3":4174},"45-49":{"c":26,"1":4158,"2":4338,"3":4607},"40-44":{"c":74,"1":4204,"2":4490,"3":4632},"50-54":{"c":10,"1":4776,"2":4827,"3":4915},"55-59":{"c":1,"1":6525}},"pro_doubles_men":{"16-24":{"c":0,"1":3388,"2":3734,"3":3782},"25-29":{"c":0,"1":3451,"2":3577,"3":3876},"30-34":{"c":0,"1":3433,"2":3540,"3":3606},"35-39":{"c":0,"1":3681,"2":3728,"3":3731},"40-44":{"c":0,"1":3752,"2":3839,"3":3921},"45-49":{"c":0,"1":4250,"2":4315,"3":4335},"50-54":{"c":0,"1":6265,"2":6636}},"pro_doubles_women":{"16-24":{"c":0,"1":5861},"25-29":{"c":0,"1":3789,"2":4172,"3":4804},"30-34":{"c":0,"1":4075,"2":4355,"3":4381},"35-39":{"c":0,"1":4170,"2":4242,"3":4254},"40-44":{"c":0,"1":3959,"2":4349,"3":4400},"45-49":{"c":0,"1":5024,"2":5481},"50-54":{"c":0,"1":4412,"2":5119},"55-59":{"c":0,"1":5765}},"relay_men":{"U40":{"c":81,"1":3631,"2":3691,"3":3768},"40+":{"c":14,"1":3675,"2":3865,"3":3887}},"relay_women":{"U40":{"c":85,"1":3822,"2":4160,"3":4171},"40+":{"c":15,"1":3991,"2":4911,"3":5022}},"relay_mixed":{"U40":{"c":81,"1":3637,"2":3742,"3":3838},"40+":{"c":16,"1":3665,"2":3692,"3":3765}}},"s8-2025-hong-kong":{"doubles_mixed":{"25-29":{"c":72,"1":3754,"2":3827,"3":3942},"35-39":{"c":64,"1":3818,"2":3908,"3":4230},"30-34":{"c":87,"1":3860,"2":3906,"3":3959},"16-24":{"c":12,"1":3973,"2":4158,"3":5099},"40-44":{"c":31,"1":4145,"2":4319,"3":4417},"50-54":{"c":4,"1":4567,"2":5010,"3":5461},"45-49":{"c":11,"1":5373,"2":5406,"3":5463},"55-59":{"c":1,"1":5935},"\u2013":{"c":1,"1":8320}},"men":{"16-24":{"c":57,"1":3990,"2":4658,"3":4660},"25-29":{"c":220,"1":3738,"2":3776,"3":4023},"30-34":{"c":295,"1":3688,"2":3787,"3":3843},"35-39":{"c":252,"1":3925,"2":3938,"3":3942},"40-44":{"c":173,"1":4183,"2":4208,"3":4279},"45-49":{"c":102,"1":3888,"2":4068,"3":4190},"50-54":{"c":47,"1":4432,"2":4679,"3":4922},"55-59":{"c":26,"1":4652,"2":5323,"3":5342},"60-64":{"c":16,"1":5588,"2":6465,"3":6487},"65-69":{"c":2,"1":5996,"2":10423}},"women":{"16-24":{"c":31,"1":4201,"2":4785,"3":4966},"25-29":{"c":94,"1":4512,"2":4637,"3":4665},"30-34":{"c":160,"1":4394,"2":4526,"3":4528},"35-39":{"c":103,"1":4431,"2":4435,"3":4683},"40-44":{"c":62,"1":4698,"2":4921,"3":5171},"45-49":{"c":41,"1":4455,"2":4966,"3":4992},"50-54":{"c":23,"1":4995,"2":5037,"3":5357},"55-59":{"c":6,"1":5993,"2":6835,"3":6852},"60-64":{"c":1,"1":5811}},"pro_men":{"16-24":{"c":3,"1":4816,"2":5295,"3":5708},"25-29":{"c":10,"1":4073,"2":4116,"3":4216},"30-34":{"c":32,"1":3514,"2":3971,"3":4075},"35-39":{"c":26,"1":4113,"2":4173,"3":4372},"40-44":{"c":12,"1":3971,"2":4116,"3":4252},"45-49":{"c":5,"1":4368,"2":5057,"3":5107},"50-54":{"c":1,"1":5165},"55-59":{"c":3,"1":5033,"2":5712,"3":7061}},"pro_women":{"16-24":{"c":1,"1":5749},"25-29":{"c":8,"1":4165,"2":4763,"3":5524},"30-34":{"c":10,"1":3790,"2":4453,"3":4535},"35-39":{"c":8,"1":4485,"2":4791,"3":5276},"40-44":{"c":5,"1":4773,"2":5108,"3":5199},"45-49":{"c":3,"1":5431,"2":8509,"3":9034},"50-54":{"c":2,"1":6378,"2":6975},"55-59":{"c":1,"1":8185},"60-64":{"c":1,"1":6680}},"doubles_men":{"16-24":{"c":61,"1":3758,"2":4137,"3":4292},"25-29":{"c":167,"1":3533,"2":3569,"3":3575},"30-34":{"c":278,"1":3420,"2":3533,"3":3582},"35-39":{"c":188,"1":3297,"2":3405,"3":3661},"40-44":{"c":128,"1":3393,"2":3704,"3":3756},"45-49":{"c":52,"1":4038,"2":4296,"3":4330},"50-54":{"c":13,"1":4744,"2":4754,"3":5177},"55-59":{"c":8,"1":5176,"2":5551,"3":5666},"60-64":{"c":6,"1":5351,"2":6054,"3":6066},"70-74":{"c":1,"1":6864}},"doubles_women":{"35-39":{"c":97,"1":3718,"2":3996,"3":4405},"40-44":{"c":80,"1":4039,"2":4178,"3":4441},"30-34":{"c":170,"1":4138,"2":4423,"3":4474},"25-29":{"c":144,"1":4140,"2":4266,"3":4272},"16-24":{"c":29,"1":4418,"2":4462,"3":4586},"45-49":{"c":41,"1":4797,"2":4883,"3":5271},"50-54":{"c":17,"1":5600,"2":5619,"3":5765},"55-59":{"c":3,"1":5962,"2":6913,"3":8740},"60-64":{"c":1,"1":6845}},"pro_doubles_men":{"16-24":{"c":0,"1":4736,"2":5191},"25-29":{"c":0,"1":3973,"2":3997,"3":4268},"30-34":{"c":0,"1":3959,"2":4107,"3":4597},"35-39":{"c":0,"1":4058,"2":4130,"3":4155},"40-44":{"c":0,"1":3969,"2":4782,"3":7103},"45-49":{"c":0,"1":4398,"2":4723},"50-54":{"c":0,"1":4581}},"pro_doubles_women":{"16-24":{"c":0,"1":8852},"25-29":{"c":0,"1":4319,"2":4563,"3":4924},"30-34":{"c":0,"1":4662,"2":4765,"3":5286},"35-39":{"c":0,"1":5238,"2":6550},"40-44":{"c":0,"1":4607,"2":4788,"3":4912}},"relay_men":{"U40":{"c":82,"1":3621,"2":3805,"3":3816},"40+":{"c":18,"1":4078,"2":4131,"3":4227}},"relay_women":{"U40":{"c":81,"1":4265,"2":4425,"3":4471},"40+":{"c":18,"1":4987,"2":5085,"3":5279}},"relay_mixed":{"U40":{"c":89,"1":3884,"2":3947,"3":4013},"40+":{"c":11,"1":4213,"2":5318,"3":5323}}},"s8-2025-shanghai":{"doubles_mixed":{"25-29":{"c":83,"1":3490,"2":3639,"3":3658},"35-39":{"c":101,"1":3571,"2":3583,"3":3770},"30-34":{"c":168,"1":3606,"2":3609,"3":3667},"16-24":{"c":15,"1":3910,"2":4480,"3":4483},"40-44":{"c":48,"1":3919,"2":3998,"3":4113},"45-49":{"c":15,"1":4062,"2":4188,"3":4642},"50-54":{"c":10,"1":4177,"2":4601,"3":4634},"60-64":{"c":1,"1":6360}},"men":{"16-24":{"c":45,"1":3467,"2":3522,"3":3763},"25-29":{"c":140,"1":3624,"2":3647,"3":3701},"30-34":{"c":308,"1":3613,"2":3646,"3":3647},"35-39":{"c":216,"1":3676,"2":3825,"3":3860},"40-44":{"c":123,"1":3837,"2":4001,"3":4160},"45-49":{"c":49,"1":4375,"2":4581,"3":4620},"50-54":{"c":20,"1":4317,"2":4696,"3":4733},"55-59":{"c":11,"1":5034,"2":5081,"3":5342},"60-64":{"c":2,"1":5314,"2":5603}},"women":{"16-24":{"c":21,"1":4591,"2":4977,"3":5213},"25-29":{"c":89,"1":4316,"2":4403,"3":4417},"30-34":{"c":109,"1":4103,"2":4105,"3":4281},"35-39":{"c":115,"1":4089,"2":4089,"3":4213},"40-44":{"c":51,"1":4320,"2":4572,"3":4610},"45-49":{"c":25,"1":5002,"2":5034,"3":5358},"50-54":{"c":8,"1":5492,"2":5801,"3":5933},"55-59":{"c":7,"1":5372,"2":5680,"3":5975}},"pro_men":{"16-24":{"c":21,"1":4049,"2":4303,"3":4545},"25-29":{"c":34,"1":3779,"2":4000,"3":4073},"30-34":{"c":82,"1":3436,"2":3708,"3":3854},"35-39":{"c":54,"1":3879,"2":4043,"3":4047},"40-44":{"c":26,"1":3957,"2":4376,"3":4453},"45-49":{"c":4,"1":5024,"2":5087,"3":5812},"50-54":{"c":5,"1":4138,"2":5261,"3":5517},"60-64":{"c":1,"1":6215}},"pro_women":{"16-24":{"c":3,"1":4888,"2":5785,"3":5788},"25-29":{"c":12,"1":4252,"2":4387,"3":4462},"30-34":{"c":27,"1":4000,"2":4187,"3":4204},"35-39":{"c":14,"1":4529,"2":4829,"3":4914},"40-44":{"c":12,"1":4906,"2":4916,"3":4942},"45-49":{"c":6,"1":4638,"2":4726,"3":5009},"50-54":{"c":1,"1":6713},"55-59":{"c":1,"1":5450}},"doubles_men":{"16-24":{"c":6,"1":3655,"2":4126,"3":4284},"25-29":{"c":71,"1":3172,"2":3330,"3":3403},"30-34":{"c":146,"1":3348,"2":3357,"3":3385},"35-39":{"c":95,"1":3217,"2":3324,"3":3370},"40-44":{"c":49,"1":3465,"2":3474,"3":3617},"45-49":{"c":13,"1":3452,"2":4087,"3":4099},"50-54":{"c":4,"1":4066,"2":4709,"3":5432},"55-59":{"c":2,"1":4986,"2":5111},"60-64":{"c":2,"1":4392,"2":4468}},"doubles_women":{"35-39":{"c":105,"1":3523,"2":4246,"3":4309},"25-29":{"c":70,"1":3813,"2":3938,"3":4050},"16-24":{"c":7,"1":3972,"2":4685,"3":4830},"30-34":{"c":126,"1":4106,"2":4172,"3":4273},"40-44":{"c":51,"1":4278,"2":4441,"3":4486},"45-49":{"c":13,"1":4285,"2":4425,"3":4580},"55-59":{"c":1,"1":4351},"50-54":{"c":4,"1":5021,"2":5265,"3":5361},"60-64":{"c":1,"1":5683}},"pro_doubles_men":{"16-24":{"c":0,"1":3595,"2":3892},"25-29":{"c":0,"1":3271,"2":3525,"3":3725},"30-34":{"c":0,"1":3426,"2":3477,"3":3560},"35-39":{"c":0,"1":3259,"2":3663,"3":3679},"40-44":{"c":0,"1":3553,"2":3885,"3":3906},"45-49":{"c":0,"1":3920,"2":4302,"3":4605},"50-54":{"c":0,"1":5587}},"pro_doubles_women":{"16-24":{"c":0,"1":4542,"2":4777},"25-29":{"c":0,"1":4256,"2":4304,"3":4348},"30-34":{"c":0,"1":3676,"2":4103,"3":4490},"35-39":{"c":0,"1":3872,"2":4446,"3":4574},"40-44":{"c":0,"1":4929,"2":5035,"3":5252},"45-49":{"c":0,"1":4513,"2":5185,"3":5238},"50-54":{"c":0,"1":4385,"2":4991,"3":6715}},"relay_men":{"U40":{"c":80,"1":3618,"2":3625,"3":3628},"40+":{"c":10,"1":3686,"2":3954,"3":4102}},"relay_women":{"U40":{"c":85,"1":3949,"2":4109,"3":4129},"40+":{"c":15,"1":4011,"2":4092,"3":4211}},"relay_mixed":{"U40":{"c":82,"1":3668,"2":3707,"3":3823},"40+":{"c":12,"1":3939,"2":4016,"3":4154}}},"s8-2025-shenzhen":{"doubles_mixed":{"25-29":{"c":118,"1":3445,"2":3541,"3":3578},"30-34":{"c":197,"1":3669,"2":3726,"3":3738},"16-24":{"c":19,"1":3787,"2":3983,"3":4227},"35-39":{"c":125,"1":3819,"2":3821,"3":3840},"40-44":{"c":54,"1":3829,"2":3929,"3":4004},"45-49":{"c":15,"1":4029,"2":4199,"3":4336},"50-54":{"c":8,"1":4942,"2":5060,"3":5381},"55-59":{"c":2,"1":5155,"2":5584},"60-64":{"c":1,"1":6608}},"men":{"16-24":{"c":46,"1":3520,"2":4856,"3":4875},"25-29":{"c":164,"1":3721,"2":3766,"3":3831},"30-34":{"c":285,"1":3565,"2":3679,"3":3698},"35-39":{"c":226,"1":3750,"2":3890,"3":4014},"40-44":{"c":116,"1":3807,"2":4196,"3":4339},"45-49":{"c":53,"1":4072,"2":4382,"3":4562},"50-54":{"c":23,"1":4417,"2":4943,"3":5057},"55-59":{"c":9,"1":4912,"2":5148,"3":6161},"60-64":{"c":4,"1":5751,"2":8165,"3":9060},"65-69":{"c":1,"1":7578},"75-79":{"c":1,"1":9446}},"women":{"16-24":{"c":33,"1":4480,"2":4495,"3":4748},"25-29":{"c":103,"1":4098,"2":4475,"3":4478},"30-34":{"c":129,"1":4195,"2":4298,"3":4318},"35-39":{"c":101,"1":4220,"2":4289,"3":4565},"40-44":{"c":55,"1":4279,"2":4382,"3":4626},"45-49":{"c":23,"1":4391,"2":4751,"3":4771},"50-54":{"c":9,"1":4464,"2":5949,"3":5953},"55-59":{"c":7,"1":4753,"2":6336,"3":6361},"60-64":{"c":1,"1":7319}},"pro_men":{"16-24":{"c":26,"1":4353,"2":4396,"3":4614},"25-29":{"c":44,"1":4064,"2":4191,"3":4458},"30-34":{"c":102,"1":3469,"2":3715,"3":3737},"35-39":{"c":72,"1":3781,"2":4024,"3":4123},"40-44":{"c":23,"1":4409,"2":4487,"3":4761},"45-49":{"c":14,"1":4053,"2":4287,"3":4771},"50-54":{"c":1,"1":7124},"55-59":{"c":2,"1":6429,"2":7005},"60-64":{"c":1,"1":8930}},"pro_women":{"16-24":{"c":6,"1":4742,"2":4958,"3":5125},"25-29":{"c":19,"1":3983,"2":4762,"3":4896},"30-34":{"c":17,"1":3876,"2":4821,"3":5285},"35-39":{"c":23,"1":4025,"2":4235,"3":4272},"40-44":{"c":9,"1":4599,"2":4657,"3":5103},"45-49":{"c":3,"1":4691,"2":5625,"3":6429},"50-54":{"c":5,"1":4947,"2":6525,"3":6535},"55-59":{"c":1,"1":5512}},"doubles_men":{"16-24":{"c":12,"1":3313,"2":3315,"3":3805},"25-29":{"c":93,"1":3396,"2":3423,"3":3500},"30-34":{"c":132,"1":3329,"2":3370,"3":3504},"35-39":{"c":95,"1":3324,"2":3581,"3":3634},"40-44":{"c":43,"1":3618,"2":3627,"3":4061},"45-49":{"c":19,"1":3768,"2":3984,"3":4044},"50-54":{"c":3,"1":5748,"2":6089,"3":7500},"55-59":{"c":4,"1":4343,"2":5141,"3":5755},"60-64":{"c":4,"1":4548,"2":5125,"3":6484}},"doubles_women":{"25-29":{"c":78,"1":3766,"2":3833,"3":4319},"35-39":{"c":76,"1":3936,"2":4110,"3":4110},"45-49":{"c":15,"1":4213,"2":4677,"3":4735},"40-44":{"c":42,"1":4217,"2":4376,"3":4473},"30-34":{"c":140,"1":4234,"2":4250,"3":4251},"16-24":{"c":11,"1":4313,"2":4357,"3":5088},"50-54":{"c":6,"1":4888,"2":4897,"3":5314},"60-64":{"c":1,"1":6873},"55-59":{"c":1,"1":7450}},"pro_doubles_men":{"16-24":{"c":0,"1":3564,"2":4234,"3":4804},"25-29":{"c":0,"1":3476,"2":3705,"3":3960},"30-34":{"c":0,"1":3364,"2":3503,"3":3684},"35-39":{"c":0,"1":3404,"2":3619,"3":3862},"40-44":{"c":0,"1":3670,"2":3689,"3":4026},"45-49":{"c":0,"1":4140,"2":4223,"3":4698},"50-54":{"c":0,"1":4733,"2":4856,"3":5130},"60-64":{"c":0,"1":5061}},"pro_doubles_women":{"16-24":{"c":0,"1":4795,"2":5349,"3":5377},"25-29":{"c":0,"1":3977,"2":4007,"3":4244},"30-34":{"c":0,"1":4007,"2":4020,"3":4279},"35-39":{"c":0,"1":4165,"2":4475,"3":4510},"40-44":{"c":0,"1":4451,"2":4499,"3":4578},"45-49":{"c":0,"1":4468,"2":4544,"3":4789},"50-54":{"c":0,"1":5571},"55-59":{"c":0,"1":6270}},"relay_men":{"U40":{"c":74,"1":3677,"2":3708,"3":3710},"40+":{"c":13,"1":3641,"2":3962,"3":4109}},"relay_women":{"U40":{"c":85,"1":3853,"2":3943,"3":3947},"40+":{"c":10,"1":4278,"2":4361,"3":4638}},"relay_mixed":{"U40":{"c":86,"1":3689,"2":3799,"3":3813},"40+":{"c":9,"1":3706,"2":3707,"3":3855}}}};
+
+// ===== AG PODIUM LOOKUP (REAL DATA) =====
+// Returns time in seconds for a given place (1/2/3) in a specific AG, or null
+function getAgPodium(eventId, cat, agLabel, place) {
+  const ev = agPodiumReal[eventId];
+  if(!ev) return null;
+  const c = ev[cat];
+  if(!c) return null;
+  const ag = c[agLabel];
+  if(!ag) return null;
+  return ag[String(place)] || null;
+}
+function getAgCount(eventId, cat, agLabel) {
+  const ev = agPodiumReal[eventId];
+  if(!ev||!ev[cat]||!ev[cat][agLabel]) return 0;
+  return ev[cat][agLabel].c || 0;
+}
+// Map standard agIdx to AG label string
+function agIdxToLabel(agIdx) { return agLabels[agIdx] || '50+'; }
+
+// For simulator: estimate AG rank given a target time
+// Uses real podium data to check if target beats AG 1st/2nd/3rd
+function estimateAgRank(eventId, cat, agLabel, targetSec) {
+  const ev = agPodiumReal[eventId];
+  if(!ev||!ev[cat]||!ev[cat][agLabel]) return null;
+  const ag = ev[cat][agLabel];
+  const count = ag.c || 0;
+  if(!count) return null;
+  // Check against known top 3
+  if(ag['1'] && targetSec <= ag['1']) return 1;
+  if(ag['2'] && targetSec <= ag['2']) return 2;
+  if(ag['3'] && targetSec <= ag['3']) return 3;
+  // Beyond top 3: rough estimate based on position
+  // We know top 3 times, estimate linear spread for remaining
+  if(ag['3']) {
+    // Rough: if your time is X seconds slower than AG 3rd, each position ≈ proportional
+    return Math.min(count, 4 + Math.round((targetSec - ag['3']) / 60));
+  }
+  return count;
+}
+
+// Keep interpolation helpers for overall rank in simulator
+function interpRank(points, targetTimeSec) {
+  const pts = points.filter(p=>p.t!=null).sort((a,b)=>a.r-b.r);
+  if(pts.length<2) return null;
+  if(targetTimeSec<=pts[0].t) return 1;
+  if(targetTimeSec>=pts[pts.length-1].t) return pts[pts.length-1].r;
+  for(let i=0;i<pts.length-1;i++){
+    if(targetTimeSec>=pts[i].t && targetTimeSec<=pts[i+1].t){
+      const frac=(targetTimeSec-pts[i].t)/(pts[i+1].t-pts[i].t);
+      return pts[i].r + frac*(pts[i+1].r-pts[i].r);
+    }
+  }
+  return null;
+}
+function buildPoints(r) {
+  const pts=[{r:1,t:timeToSec(r.t1)},{r:3,t:timeToSec(r.t3)}];
+  if(r.p10){const p10rank=r.cov==='full'?Math.round(r.n*0.1):10;pts.push({r:p10rank,t:timeToSec(r.p10)});}
+  if(r.p50){const p50rank=r.cov==='full'?Math.round(r.n*0.5):50;pts.push({r:p50rank,t:timeToSec(r.p50)});}
+  if(r.last){const lastRank=r.cov==='full'?r.n:100;pts.push({r:lastRank,t:timeToSec(r.last)});}
+  return pts.filter(p=>p.t!=null);
+}
+
+// ===== TREND (站台线) =====
+let currentTrendCat='men', currentTrendAg=-1; // -1 = 总（overall）
+function activateSubTabs(containerId, value, map) {
+  document.querySelectorAll(`#${containerId} > *`).forEach(t=>{
+    t.classList.remove('active');
+    if(map[t.textContent]===value) t.classList.add('active');
+  });
+}
+let currentTrendRelayAg=0;
+function switchTrend(cat){
+  currentTrendCat=cat;
+  currentTrendAg=-1; // reset to "总"
+  document.querySelectorAll('#trendTabs .sub-tab').forEach(t=>{
+    t.classList.toggle('active', catNames[cat]===t.textContent);
+  });
+  const mode=catHasAg[cat];
+  document.getElementById('trendAgTabs').style.display = mode===1 ? 'flex' : 'none';
+  document.getElementById('trendRelayAgTabs').style.display = mode===2 ? 'flex' : 'none';
+  // Reset AG highlight to "总" (first tab)
+  document.querySelectorAll('#trendAgTabs .sub-tab-ag').forEach((t,i)=>{t.classList.toggle('active',i===0)});
+  document.querySelectorAll('#trendRelayAgTabs .sub-tab-ag').forEach((t,i)=>{t.classList.toggle('active',i===0)});
+  renderTrend();
+}
+function switchTrendRelayAg(idx){
+  currentTrendRelayAg=idx;
+  currentTrendAg=idx; // not -1 (总)
+  // 总 is index 0, U40 is 1, 40+ is 2
+  document.querySelectorAll('#trendRelayAgTabs .sub-tab-ag').forEach((t,i)=>{t.classList.toggle('active',i===idx+1)});
+  renderTrend();
+}
+function switchTrendAg(idx){
+  currentTrendAg=idx;
+  // idx=-1 maps to first tab (总), idx=0 maps to second tab, etc.
+  document.querySelectorAll('#trendAgTabs .sub-tab-ag').forEach((t,i)=>{t.classList.toggle('active',i===idx+1)});
+  renderTrend();
+}
+function renderTrend(){
+  const cat=currentTrendCat, agIdx=currentTrendAg;
+  const mode=catHasAg[cat]; // 0=none, 1=standard, 2=relay
+  const isOverall = agIdx===-1; // "总" tab
+  const agName = isOverall ? '总' : mode===1 ? (agLabels[agIdx]||'50+') : mode===2 ? relayAgLabels[currentTrendRelayAg] : '';
+  const effectiveAgIdx = mode===2 ? currentTrendRelayAg : agIdx;
+
+  const data = (mode>0 && !isOverall)
+    ? rankings.filter(r=>r.cat===cat && r.ag && r.ag.length>0)
+    : rankings.filter(r=>r.cat===cat);
+  const labels=data.map(r=>events.find(x=>x.id===r.id)?.city||r.id);
+  const champ=data.map(r=>{ const t=timeToSec(r.t1); return t?t/60:null; });
+
+  if(isOverall){
+    // Overall: show top1, top3 (podium line), median
+    const t3=data.map(r=>{ const t=timeToSec(r.t3); return t?t/60:null; });
+    const p50=data.map(r=>{ const t=timeToSec(r.p50); return t?t/60:null; });
+
+    document.getElementById('tbTrend').innerHTML=`<tr><th>赛事</th><th class="num">总人数</th><th class="num">冠军</th><th class="num">亚军</th><th class="num">季军（站台线）</th><th class="num">中位数</th><th class="num">末位</th></tr>`+data.map(r=>{
+      const ev=events.find(x=>x.id===r.id);
+      return`<tr><td><strong>${ev?.city||r.id}</strong></td><td class="num">${r.n}</td><td class="num">${r.t1}</td><td class="num">${r.t2}</td><td class="num"><strong>${r.t3}</strong></td><td class="num">${r.p50||'—'}</td><td class="num">${r.last||'—'}</td></tr>`;
+    }).join('');
+
+    CI.trend=new Chart(gc('trend','chartTrend'),{type:'line',data:{labels,datasets:[
+      {label:'季军（站台线）',data:t3,borderColor:'#E74C3C',backgroundColor:'#E74C3C22',pointRadius:6,tension:.3,fill:true,borderWidth:3},
+      {label:'冠军',data:champ,borderColor:'#27AE60',backgroundColor:'#27AE6022',pointRadius:5,tension:.3,borderWidth:2},
+      {label:'中位数',data:p50,borderColor:'#bbb',pointRadius:3,tension:.3,borderDash:[4,4],borderWidth:1},
+    ]},options:{responsive:true,plugins:{title:{display:true,text:`${catNames[cat]} · 总站台线`,font:{size:14,weight:'bold'}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+secToTime(c.raw*60)}}},scales:{x:{grid:{display:false}},y:{reverse:true,grid:{color:'#f0e6dc'},ticks:{callback:v=>Math.round(v)+'min'}}}}});
+    return;
+  }
+
+  if(mode>0){
+    const agLbl = mode===2 ? relayAgLabels[effectiveAgIdx] : agIdxToLabel(effectiveAgIdx);
+    const ag1=data.map(r=>{ const t=getAgPodium(r.id,r.cat,agLbl,1); return t?t/60:null; });
+    const ag3=data.map(r=>{ const t=getAgPodium(r.id,r.cat,agLbl,3); return t?t/60:null; });
+
+    document.getElementById('tbTrend').innerHTML=`<tr><th>赛事</th><th class="num">总人数</th><th class="num">${agName} 人数</th><th class="num">${agName} 第1</th><th class="num">${agName} 第3（站台线）</th><th class="num">整体冠军</th><th class="num">整体中位数</th></tr>`+data.map((r,i)=>{
+      const ev=events.find(x=>x.id===r.id);
+      const agCount=getAgCount(r.id,r.cat,agLbl)||r.ag[effectiveAgIdx]||0;
+      return`<tr><td><strong>${ev?.city||r.id}</strong></td><td class="num">${r.n}</td><td class="num">${agCount}</td><td class="num">${ag1[i]?secToTime(ag1[i]*60):'—'}</td><td class="num"><strong>${ag3[i]?secToTime(ag3[i]*60):'—'}</strong></td><td class="num">${r.t1}</td><td class="num">${r.p50||'—'}</td></tr>`;
+    }).join('');
+
+    CI.trend=new Chart(gc('trend','chartTrend'),{type:'line',data:{labels,datasets:[
+      {label:`${agName} 站台线（第3名）`,data:ag3,borderColor:'#E74C3C',backgroundColor:'#E74C3C22',pointRadius:6,tension:.3,fill:true,borderWidth:3},
+      {label:`${agName} 冠军`,data:ag1,borderColor:'#27AE60',backgroundColor:'#27AE6022',pointRadius:5,tension:.3,borderWidth:2},
+      {label:'整体冠军',data:champ,borderColor:'#bbb',pointRadius:3,tension:.3,borderDash:[4,4],borderWidth:1},
+    ]},options:{responsive:true,plugins:{title:{display:true,text:`${catNames[cat]} · ${agName} 年龄段站台线`,font:{size:14,weight:'bold'}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+secToTime(c.raw*60)}}},scales:{x:{grid:{display:false}},y:{reverse:true,grid:{color:'#f0e6dc'},ticks:{callback:v=>Math.round(v)+'min'}}}}});
+  } else {
+    // Relay: no AG, show overall top3 and podium line
+    const t3=data.map(r=>{ const t=timeToSec(r.t3); return t?t/60:null; });
+    const p50=data.map(r=>{ const t=timeToSec(r.p50); return t?t/60:null; });
+
+    document.getElementById('tbTrend').innerHTML=`<tr><th>赛事</th><th class="num">队伍数</th><th class="num">冠军</th><th class="num">亚军</th><th class="num">季军（站台线）</th><th class="num">中位数</th><th class="num">末位</th></tr>`+data.map(r=>{
+      const ev=events.find(x=>x.id===r.id);
+      return`<tr><td><strong>${ev?.city||r.id}</strong></td><td class="num">${r.n}</td><td class="num">${r.t1}</td><td class="num">${r.t2}</td><td class="num"><strong>${r.t3}</strong></td><td class="num">${r.p50||'—'}</td><td class="num">${r.last||'—'}</td></tr>`;
+    }).join('');
+
+    CI.trend=new Chart(gc('trend','chartTrend'),{type:'line',data:{labels,datasets:[
+      {label:'季军（站台线）',data:t3,borderColor:'#E74C3C',backgroundColor:'#E74C3C22',pointRadius:6,tension:.3,fill:true,borderWidth:3},
+      {label:'冠军',data:champ,borderColor:'#27AE60',backgroundColor:'#27AE6022',pointRadius:5,tension:.3,borderWidth:2},
+      {label:'中位数',data:p50,borderColor:'#bbb',pointRadius:3,tension:.3,borderDash:[4,4],borderWidth:1},
+    ]},options:{responsive:true,plugins:{title:{display:true,text:`${catNames[cat]} 站台线（无年龄分组）`,font:{size:14,weight:'bold'}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+secToTime(c.raw*60)}}},scales:{x:{grid:{display:false}},y:{reverse:true,grid:{color:'#f0e6dc'},ticks:{callback:v=>Math.round(v)+'min'}}}}});
+  }
+}
+
+// ===== AGE =====
+let currentAgeCat='men';
+function switchAge(cat){
+  currentAgeCat=cat;
+  document.querySelectorAll('#ageTabs .sub-tab').forEach(t=>{
+    t.classList.toggle('active', catNames[cat]===t.textContent);
+  });
+  // Reset event selector when switching category
+  const sel=document.getElementById('ageEvent');
+  sel.innerHTML='';
+  const evts=[...new Set(rankings.filter(r=>r.cat===cat&&r.ag&&r.ag.length>0).map(r=>r.id))];
+  evts.forEach(id=>{const ev=events.find(x=>x.id===id);sel.add(new Option(ev?.city||id,id));});
+  renderAge();
+}
+function renderAge(){
+  const sel=document.getElementById('ageEvent');
+  if(!sel.options.length){const evts=[...new Set(rankings.filter(r=>r.cat===currentAgeCat&&r.ag&&r.ag.length>0).map(r=>r.id))];evts.forEach(id=>{const ev=events.find(x=>x.id===id);sel.add(new Option(ev?.city||id,id));})}
+  const cat=currentAgeCat,eid=sel.value;
+  const r=rankings.find(x=>x.id===eid&&x.cat===cat);
+  if(!r||!r.ag.length){document.getElementById('tbAge').innerHTML='<tr><td colspan=4>该站/组别无年龄段数据</td></tr>';return}
+  const total=r.ag.reduce((a,b)=>a+b,0);
+  document.getElementById('tbAge').innerHTML=r.ag.map((v,i)=>{if(!v)return'';const pct=(v/total*100).toFixed(1);let b=pct>30?'badge-death':pct>20?'badge-hard':pct>10?'badge-medium':'badge-easy';let l=pct>30?'死亡之组':pct>20?'激烈':pct>10?'中等':'容易';return`<tr${i===2?' class="highlight"':''}><td>${agLabels[i]}</td><td class="num">${v}</td><td class="num">${pct}%</td><td><span class="badge ${b}">${l}</span></td></tr>`}).join('');
+
+  const nz=r.ag.map((v,i)=>({v,l:agLabels[i]})).filter(x=>x.v>0);
+  const pc=['#94a3b8','#2980B9','#E74C3C','#F39C12','#27AE60','#1ABC9C','#8E44AD','#E91E8F','#6366F1','#14B8A6'];
+  CI.age=new Chart(gc('age','chartAge'),{type:'doughnut',data:{labels:nz.map(x=>x.l),datasets:[{data:nz.map(x=>x.v),backgroundColor:pc.slice(0,nz.length)}]},options:{responsive:true,plugins:{title:{display:true,text:`${events.find(x=>x.id===eid)?.city} ${catNames[cat]}`,font:{size:14,weight:'bold'}}}}});
+
+  const cd=rankings.filter(x=>x.cat===cat&&x.ag.length>0);
+  CI.ageC=new Chart(gc('ageC','chartAgeCompare'),{type:'bar',data:{labels:cd.map(x=>events.find(x=>x.id===x.id)?.city),datasets:[
+    {label:'30-34',data:cd.map(x=>x.ag[2]),backgroundColor:'rgba(231,76,60,0.6)',borderRadius:4},
+    {label:'其他',data:cd.map(x=>x.ag.reduce((a,b)=>a+b,0)-x.ag[2]),backgroundColor:'rgba(41,128,185,0.2)',borderRadius:4},
+  ]},options:{responsive:true,plugins:{title:{display:true,text:'30-34 vs 其他（各站对比）',font:{size:14,weight:'bold'}}},scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,grid:{color:'#f0e6dc'}}}}});
+}
+
+// ===== SIMULATOR =====
+let simAgIdx=2;
+function setSimAg(idx){
+  simAgIdx=idx;
+  document.querySelectorAll('#simAgTabs .sub-tab-ag').forEach((t,i)=>{t.classList.toggle('active',i===idx)});
+}
+function runSim(){
+  const h=parseInt(document.getElementById('simHour').value)||0;
+  const m=parseInt(document.getElementById('simMin').value)||0;
+  const s=parseInt(document.getElementById('simSec').value)||0;
+  const targetSec=h*3600+m*60+s;
+  const agIdx=simAgIdx;
+  const agName=agLabels[agIdx]||(agIdx>=6?'50+':agLabels[agIdx]);
+
+  const allCats=Object.keys(catNames);
+  // For relay (no AG), show overall rank only
+  const cats=allCats;
+  let html='';
+
+  for(const cat of cats){
+    const mode=catHasAg[cat];
+    // Map standard agIdx to relay: 0-3→U40(0), 4-6→40+(1)
+    const relayAgI = agIdx<=3 ? 0 : 1;
+    const effectiveIdx = mode===2 ? relayAgI : agIdx;
+    const catData = mode>0
+      ? rankings.filter(r=>r.cat===cat&&r.ag&&r.ag.length>0&&r.ag[effectiveIdx]>0)
+      : rankings.filter(r=>r.cat===cat&&r.t1);
+    if(!catData.length) continue;
+    html+=`<h3 style="margin-top:1.2rem">${catNames[cat]}</h3>`;
+    for(const r of catData){
+      const ev=events.find(x=>x.id===r.id);
+      const pts=buildPoints(r);
+      const overallRank=interpRank(pts,targetSec);
+      if(overallRank==null) continue;
+
+      if(mode>0){
+        const agLbl = mode===2 ? relayAgLabels[relayAgI] : agIdxToLabel(agIdx);
+        const agCount = getAgCount(r.id,r.cat,agLbl) || (r.ag[effectiveIdx]||0);
+        const podiumTimeSec = getAgPodium(r.id,r.cat,agLbl,3);
+        const estAgRank = estimateAgRank(r.id,r.cat,agLbl,targetSec) || '?';
+        const podiumTime = podiumTimeSec;
+        const displayAgName = mode===2 ? relayAgLabels[relayAgI] : agName;
+        const hasRealData = !!getAgPodium(r.id,r.cat,agLbl,1);
+        const rankNum = typeof estAgRank==='number' ? estAgRank : 99;
+        const isPodium=rankNum<=3;
+        const isMaybe=rankNum<=5&&!isPodium;
+        const cls=isPodium?'podium':'miss';
+        const dataTag=hasRealData?'':'<span style="color:var(--text3);font-size:0.7rem"> (无明细)</span>';
+        const verdict=isPodium?'<span class="sim-rc-verdict yes">🏆 站台</span>':isMaybe?'<span class="sim-rc-verdict maybe">⚡ 接近</span>':'<span class="sim-rc-verdict no">需提升</span>';
+        html+=`<div class="sim-result-card ${cls}">
+          <div class="sim-rc-left">
+            <div class="sim-rc-event">${ev?.city||r.id}${dataTag}</div>
+            <div class="sim-rc-detail">${displayAgName||agName} 组共 ${agCount} 人 · 总参赛 ${r.n} · 站台线 ${podiumTime?secToTime(podiumTime):'—'}</div>
+          </div>
+          <div class="sim-rc-right">
+            <div class="sim-rc-rank"><div class="num" style="color:${isPodium?'var(--green)':isMaybe?'var(--accent2)':'var(--text3)'}">${estAgRank}</div><div class="lbl">预估AG排名</div></div>
+            <div class="sim-rc-rank"><div class="num">${Math.round(overallRank)}</div><div class="lbl">预估总排名</div></div>
+            ${verdict}
+          </div>
+        </div>`;
+      } else {
+        // Relay: no AG, just show overall rank and whether top 3
+        const isPodium=Math.round(overallRank)<=3;
+        const isMaybe=Math.round(overallRank)<=5&&!isPodium;
+        const cls=isPodium?'podium':'miss';
+        const verdict=isPodium?'<span class="sim-rc-verdict yes">🏆 站台</span>':isMaybe?'<span class="sim-rc-verdict maybe">⚡ 接近</span>':'<span class="sim-rc-verdict no">需提升</span>';
+        html+=`<div class="sim-result-card ${cls}">
+          <div class="sim-rc-left">
+            <div class="sim-rc-event">${ev?.city||r.id}</div>
+            <div class="sim-rc-detail">总参赛 ${r.n} 队 · 无年龄分组 · 季军成绩 ${r.t3}</div>
+          </div>
+          <div class="sim-rc-right">
+            <div class="sim-rc-rank"><div class="num" style="color:${isPodium?'var(--green)':isMaybe?'var(--accent2)':'var(--text3)'}">${Math.round(overallRank)}</div><div class="lbl">预估总排名</div></div>
+            ${verdict}
+          </div>
+        </div>`;
+      }
+    }
+  }
+  if(!html) html='<div class="insight">没有找到该年龄段的数据。</div>';
+  document.getElementById('simResults').innerHTML=html;
+}
+
+// ===== WORKOUT =====
+function renderWorkout(){
+  const wC=['#E74C3C','#FF6B35','#F39C12','#E8D44D','#27AE60','#1ABC9C','#2980B9','#8E44AD'];
+  const ds=wLabels.map((l,i)=>({label:l,data:workoutData.map(d=>d.w[i]),backgroundColor:wC[i]+'cc'}));
+  ds.push({label:'Running',data:workoutData.map(d=>d.run),backgroundColor:'#94a3b8cc'});
+  ds.push({label:'Roxzone',data:workoutData.map(d=>d.rox),backgroundColor:'#cbd5e1cc'});
+
+  CI.wS=new Chart(gc('wS','chartWorkoutStack'),{type:'bar',data:{labels:workoutData.map(d=>d.name),datasets:ds},options:{responsive:true,indexAxis:'y',plugins:{title:{display:true,text:'成绩构成拆解（秒）',font:{size:14,weight:'bold'}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmtSec(c.raw)}}},scales:{x:{stacked:true,grid:{color:'#f0e6dc'}},y:{stacked:true}}}});
+
+  const all=['Running',...wLabels,'Roxzone'];
+  const gd=(d,i)=>i===0?d.run:i<=8?d.w[i-1]:d.rox;
+  document.getElementById('tbWorkout').innerHTML=all.map((l,i)=>{const v=workoutData.map(d=>gd(d,i));const avg=Math.round(v.reduce((a,b)=>a+b,0)/v.length);const rng=Math.max(...v)-Math.min(...v);return`<tr${i===0?' class="highlight"':''}><td><strong>${l}</strong></td>${v.map(x=>`<td class="num">${fmtSec(x)}</td>`).join('')}<td class="num">${fmtSec(avg)}</td><td class="num" style="color:${rng>60?'var(--accent)':rng>30?'var(--accent2)':'var(--green)'}">${rng}s</td></tr>`}).join('');
+
+  CI.wR=new Chart(gc('wR','chartWorkoutRadar'),{type:'radar',data:{labels:wLabels,datasets:workoutData.map((d,i)=>({label:d.name,data:d.w,borderColor:['#E74C3C','#2980B9','#27AE60','#F39C12','#8E44AD'][i],backgroundColor:'transparent',pointRadius:3}))},options:{responsive:true,plugins:{title:{display:true,text:'Workout 雷达图（秒）',font:{size:14,weight:'bold'}}},scales:{r:{angleLines:{color:'#f0e6dc'},grid:{color:'#f0e6dc'},ticks:{backdropColor:'transparent'}}}}});
+
+  const aR=workoutData.reduce((s,d)=>s+d.run,0)/5,aW=workoutData.reduce((s,d)=>s+d.w.reduce((a,b)=>a+b,0),0)/5,aX=workoutData.reduce((s,d)=>s+d.rox,0)/5;
+  CI.wP=new Chart(gc('wP','chartTimeBreakdown'),{type:'doughnut',data:{labels:['Running','Workouts','Roxzone'],datasets:[{data:[aR,aW,aX],backgroundColor:['#94a3b8','#E74C3C','#cbd5e1']}]},options:{responsive:true,plugins:{title:{display:true,text:'时间构成（Top 5 均值）',font:{size:14,weight:'bold'}},tooltip:{callbacks:{label:c=>c.label+': '+fmtSec(Math.round(c.raw))+' ('+Math.round(c.raw/(aR+aW+aX)*100)+'%)'}}}}});
+}
+
+// ===== SCROLL =====
+window.addEventListener('scroll',()=>{document.getElementById('backTop').classList.toggle('show',window.scrollY>300)});
+
+// ===== INIT =====
+renderOverview();renderWorkout();
+</script>
+</body>
+</html>
