@@ -196,7 +196,14 @@ th.col-x { background: rgba(142,68,173,0.15) !important; color: #7D3C98; }
   padding: 20px; margin-bottom: 1rem; box-shadow: var(--shadow);
 }
 .chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1rem; }
-@media (max-width: 768px) { .chart-row { grid-template-columns: 1fr; } }
+@media (max-width: 768px) {
+  .chart-row { grid-template-columns: 1fr; }
+  .chart-container { min-height: 320px; }
+  .sub-tabs-sm { flex-wrap: wrap; gap: 6px; }
+  .card-grid { grid-template-columns: repeat(2, 1fr); }
+  .sim-result-card { flex-direction: column; align-items: flex-start; }
+  .sim-rc-right { width: 100%; justify-content: flex-start; }
+}
 
 /* Strategy cards */
 .strategy {
@@ -662,11 +669,11 @@ function renderOverview(){
   CI.scale=new Chart(gc('scale','chartScale'),{type:'bar',data:{labels:events.map(e=>e.city),datasets:[
     {label:'报名队伍数量',data:events.map(e=>e.队伍),backgroundColor:'rgba(231,76,60,0.65)',borderRadius:6},
     {label:'报名人次',data:events.map(e=>e.人次),backgroundColor:'rgba(255,107,53,0.2)',borderColor:'rgba(255,107,53,0.4)',borderWidth:1,borderRadius:6}
-  ]},options:{responsive:true,plugins:{title:{display:true,text:'各站报名规模对比',font:{size:14,weight:'bold'}}},scales:{x:{grid:{display:false}},y:{grid:{color:'#f0e6dc'}}}}});
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:'各站报名规模对比',font:{size:14,weight:'bold'}}},scales:{x:{grid:{display:false},ticks:{maxRotation:45,font:{size:11}}},y:{grid:{color:'#f0e6dc'}}}}});
 
   CI.cats=new Chart(gc('cats','chartCategories'),{type:'line',data:{labels:events.map(e=>e.city),datasets:['men','women','pro_men','pro_women'].map(c=>({
     label:catNames[c],data:events.map(e=>e[c]||null),borderColor:catColors[c],backgroundColor:catColors[c]+'22',tension:.3,pointRadius:4,spanGaps:true,fill:true
-  }))},options:{responsive:true,plugins:{title:{display:true,text:'个人赛报名队伍趋势',font:{size:14,weight:'bold'}}},scales:{x:{grid:{display:false}},y:{grid:{color:'#f0e6dc'}}}}});
+  }))},options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:'个人赛报名队伍趋势',font:{size:14,weight:'bold'}}},scales:{x:{grid:{display:false},ticks:{maxRotation:45,font:{size:11}}},y:{grid:{color:'#f0e6dc'}}}}});
 
   // Doubles chart
   const doublesKeys=[
@@ -678,7 +685,7 @@ function renderOverview(){
   ];
   CI.doubles=new Chart(gc('doubles','chartDoubles'),{type:'line',data:{labels:events.map(e=>e.city),datasets:doublesKeys.map(d=>({
     label:d.label,data:events.map(e=>e[d.key]||null),borderColor:d.color,backgroundColor:d.color+'22',tension:.3,pointRadius:4,spanGaps:true,fill:false
-  }))},options:{responsive:true,plugins:{title:{display:true,text:'双人赛报名队伍趋势',font:{size:14,weight:'bold'}}},scales:{x:{grid:{display:false}},y:{grid:{color:'#f0e6dc'}}}}});
+  }))},options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:'双人赛报名队伍趋势',font:{size:14,weight:'bold'}}},scales:{x:{grid:{display:false},ticks:{maxRotation:45,font:{size:11}}},y:{grid:{color:'#f0e6dc'}}}}});
 
   // Relay chart
   const relayKeys=[
@@ -688,7 +695,7 @@ function renderOverview(){
   ];
   CI.relay=new Chart(gc('relay','chartRelay'),{type:'line',data:{labels:events.map(e=>e.city),datasets:relayKeys.map(d=>({
     label:d.label,data:events.map(e=>e[d.key]||null),borderColor:d.color,backgroundColor:d.color+'22',tension:.3,pointRadius:4,spanGaps:true,fill:false
-  }))},options:{responsive:true,plugins:{title:{display:true,text:'接力赛报名队伍趋势',font:{size:14,weight:'bold'}}},scales:{x:{grid:{display:false}},y:{grid:{color:'#f0e6dc'}}}}});
+  }))},options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:'接力赛报名队伍趋势',font:{size:14,weight:'bold'}}},scales:{x:{grid:{display:false},ticks:{maxRotation:45,font:{size:11}}},y:{grid:{color:'#f0e6dc'}}}}});
 }
 
 // ===== REAL AG PODIUM DATA =====
@@ -819,7 +826,7 @@ function renderTrend(){
       {label:'季军（站台线）',data:t3,borderColor:'#E74C3C',backgroundColor:'#E74C3C22',pointRadius:6,tension:.3,fill:true,borderWidth:3},
       {label:'冠军',data:champ,borderColor:'#27AE60',backgroundColor:'#27AE6022',pointRadius:5,tension:.3,borderWidth:2},
       {label:'中位数',data:p50,borderColor:'#bbb',pointRadius:3,tension:.3,borderDash:[4,4],borderWidth:1},
-    ]},options:{responsive:true,plugins:{title:{display:true,text:`${catNames[cat]} · 总站台线`,font:{size:14,weight:'bold'}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+secToTime(c.raw*60)}}},scales:{x:{grid:{display:false}},y:{reverse:true,grid:{color:'#f0e6dc'},ticks:{callback:v=>Math.round(v)+'min'}}}}});
+    ]},options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:`${catNames[cat]} · 总站台线`,font:{size:14,weight:'bold'}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+secToTime(c.raw*60)}}},scales:{x:{grid:{display:false},ticks:{maxRotation:45,font:{size:11}}},y:{reverse:true,grid:{color:'#f0e6dc'},ticks:{callback:v=>Math.round(v)+'min'}}}}});
     return;
   }
 
@@ -838,7 +845,7 @@ function renderTrend(){
       {label:`${agName} 站台线（第3名）`,data:ag3,borderColor:'#E74C3C',backgroundColor:'#E74C3C22',pointRadius:6,tension:.3,fill:true,borderWidth:3},
       {label:`${agName} 冠军`,data:ag1,borderColor:'#27AE60',backgroundColor:'#27AE6022',pointRadius:5,tension:.3,borderWidth:2},
       {label:'整体冠军',data:champ,borderColor:'#bbb',pointRadius:3,tension:.3,borderDash:[4,4],borderWidth:1},
-    ]},options:{responsive:true,plugins:{title:{display:true,text:`${catNames[cat]} · ${agName} 年龄段站台线`,font:{size:14,weight:'bold'}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+secToTime(c.raw*60)}}},scales:{x:{grid:{display:false}},y:{reverse:true,grid:{color:'#f0e6dc'},ticks:{callback:v=>Math.round(v)+'min'}}}}});
+    ]},options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:`${catNames[cat]} · ${agName} 年龄段站台线`,font:{size:14,weight:'bold'}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+secToTime(c.raw*60)}}},scales:{x:{grid:{display:false},ticks:{maxRotation:45,font:{size:11}}},y:{reverse:true,grid:{color:'#f0e6dc'},ticks:{callback:v=>Math.round(v)+'min'}}}}});
   } else {
     // Relay: no AG, show overall top3 and podium line
     const t3=data.map(r=>{ const t=timeToSec(r.t3); return t?t/60:null; });
@@ -853,7 +860,7 @@ function renderTrend(){
       {label:'季军（站台线）',data:t3,borderColor:'#E74C3C',backgroundColor:'#E74C3C22',pointRadius:6,tension:.3,fill:true,borderWidth:3},
       {label:'冠军',data:champ,borderColor:'#27AE60',backgroundColor:'#27AE6022',pointRadius:5,tension:.3,borderWidth:2},
       {label:'中位数',data:p50,borderColor:'#bbb',pointRadius:3,tension:.3,borderDash:[4,4],borderWidth:1},
-    ]},options:{responsive:true,plugins:{title:{display:true,text:`${catNames[cat]} 站台线（无年龄分组）`,font:{size:14,weight:'bold'}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+secToTime(c.raw*60)}}},scales:{x:{grid:{display:false}},y:{reverse:true,grid:{color:'#f0e6dc'},ticks:{callback:v=>Math.round(v)+'min'}}}}});
+    ]},options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:`${catNames[cat]} 站台线（无年龄分组）`,font:{size:14,weight:'bold'}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+secToTime(c.raw*60)}}},scales:{x:{grid:{display:false},ticks:{maxRotation:45,font:{size:11}}},y:{reverse:true,grid:{color:'#f0e6dc'},ticks:{callback:v=>Math.round(v)+'min'}}}}});
   }
 }
 
@@ -882,13 +889,13 @@ function renderAge(){
 
   const nz=r.ag.map((v,i)=>({v,l:agLabels[i]})).filter(x=>x.v>0);
   const pc=['#94a3b8','#2980B9','#E74C3C','#F39C12','#27AE60','#1ABC9C','#8E44AD','#E91E8F','#6366F1','#14B8A6'];
-  CI.age=new Chart(gc('age','chartAge'),{type:'doughnut',data:{labels:nz.map(x=>x.l),datasets:[{data:nz.map(x=>x.v),backgroundColor:pc.slice(0,nz.length)}]},options:{responsive:true,plugins:{title:{display:true,text:`${events.find(x=>x.id===eid)?.city} ${catNames[cat]}`,font:{size:14,weight:'bold'}}}}});
+  CI.age=new Chart(gc('age','chartAge'),{type:'doughnut',data:{labels:nz.map(x=>x.l),datasets:[{data:nz.map(x=>x.v),backgroundColor:pc.slice(0,nz.length)}]},options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:`${events.find(x=>x.id===eid)?.city} ${catNames[cat]}`,font:{size:14,weight:'bold'}}}}});
 
   const cd=rankings.filter(x=>x.cat===cat&&x.ag.length>0);
   CI.ageC=new Chart(gc('ageC','chartAgeCompare'),{type:'bar',data:{labels:cd.map(x=>events.find(x=>x.id===x.id)?.city),datasets:[
     {label:'30-34',data:cd.map(x=>x.ag[2]),backgroundColor:'rgba(231,76,60,0.6)',borderRadius:4},
     {label:'其他',data:cd.map(x=>x.ag.reduce((a,b)=>a+b,0)-x.ag[2]),backgroundColor:'rgba(41,128,185,0.2)',borderRadius:4},
-  ]},options:{responsive:true,plugins:{title:{display:true,text:'30-34 vs 其他（各站对比）',font:{size:14,weight:'bold'}}},scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,grid:{color:'#f0e6dc'}}}}});
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:'30-34 vs 其他（各站对比）',font:{size:14,weight:'bold'}}},scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,grid:{color:'#f0e6dc'}}}}});
 }
 
 // ===== SIMULATOR =====
@@ -987,10 +994,10 @@ function renderWorkout(){
   const gd=(d,i)=>i===0?d.run:i<=8?d.w[i-1]:d.rox;
   document.getElementById('tbWorkout').innerHTML=all.map((l,i)=>{const v=workoutData.map(d=>gd(d,i));const avg=Math.round(v.reduce((a,b)=>a+b,0)/v.length);const rng=Math.max(...v)-Math.min(...v);return`<tr${i===0?' class="highlight"':''}><td><strong>${l}</strong></td>${v.map(x=>`<td class="num">${fmtSec(x)}</td>`).join('')}<td class="num">${fmtSec(avg)}</td><td class="num" style="color:${rng>60?'var(--accent)':rng>30?'var(--accent2)':'var(--green)'}">${rng}s</td></tr>`}).join('');
 
-  CI.wR=new Chart(gc('wR','chartWorkoutRadar'),{type:'radar',data:{labels:wLabels,datasets:workoutData.map((d,i)=>({label:d.name,data:d.w,borderColor:['#E74C3C','#2980B9','#27AE60','#F39C12','#8E44AD'][i],backgroundColor:'transparent',pointRadius:3}))},options:{responsive:true,plugins:{title:{display:true,text:'Workout 雷达图（秒）',font:{size:14,weight:'bold'}}},scales:{r:{angleLines:{color:'#f0e6dc'},grid:{color:'#f0e6dc'},ticks:{backdropColor:'transparent'}}}}});
+  CI.wR=new Chart(gc('wR','chartWorkoutRadar'),{type:'radar',data:{labels:wLabels,datasets:workoutData.map((d,i)=>({label:d.name,data:d.w,borderColor:['#E74C3C','#2980B9','#27AE60','#F39C12','#8E44AD'][i],backgroundColor:'transparent',pointRadius:3}))},options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:'Workout 雷达图（秒）',font:{size:14,weight:'bold'}}},scales:{r:{angleLines:{color:'#f0e6dc'},grid:{color:'#f0e6dc'},ticks:{backdropColor:'transparent'}}}}});
 
   const aR=workoutData.reduce((s,d)=>s+d.run,0)/5,aW=workoutData.reduce((s,d)=>s+d.w.reduce((a,b)=>a+b,0),0)/5,aX=workoutData.reduce((s,d)=>s+d.rox,0)/5;
-  CI.wP=new Chart(gc('wP','chartTimeBreakdown'),{type:'doughnut',data:{labels:['Running','Workouts','Roxzone'],datasets:[{data:[aR,aW,aX],backgroundColor:['#94a3b8','#E74C3C','#cbd5e1']}]},options:{responsive:true,plugins:{title:{display:true,text:'时间构成（Top 5 均值）',font:{size:14,weight:'bold'}},tooltip:{callbacks:{label:c=>c.label+': '+fmtSec(Math.round(c.raw))+' ('+Math.round(c.raw/(aR+aW+aX)*100)+'%)'}}}}});
+  CI.wP=new Chart(gc('wP','chartTimeBreakdown'),{type:'doughnut',data:{labels:['Running','Workouts','Roxzone'],datasets:[{data:[aR,aW,aX],backgroundColor:['#94a3b8','#E74C3C','#cbd5e1']}]},options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:'时间构成（Top 5 均值）',font:{size:14,weight:'bold'}},tooltip:{callbacks:{label:c=>c.label+': '+fmtSec(Math.round(c.raw))+' ('+Math.round(c.raw/(aR+aW+aX)*100)+'%)'}}}}});
 }
 
 // ===== SCROLL =====
